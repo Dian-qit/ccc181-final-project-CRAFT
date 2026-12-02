@@ -1,20 +1,36 @@
 import { initializeAuthentication } from './features/authentication';
 import { initializeProjectWorkspace } from './features/projectWorkspace';
 import { initializeTaskWorkspace } from './features/taskWorkspace';
+import { initializeWorkspaceNavigation } from './features/workspaceNavigation';
 
-if (document.querySelector('#auth-form')) {
-    const tasks = initializeTaskWorkspace();
-    const projects = initializeProjectWorkspace({
+if (document.querySelector('#google-auth-button')) {
+    let projects;
+    const tasks = initializeTaskWorkspace({
+        onRequestProjectDeletion: (project, onDeleted) => {
+            projects.requestProjectDeletion(project, onDeleted);
+        },
+        onProjectsChanged: () => projects.loadProjects(),
+    });
+    projects = initializeProjectWorkspace({
         onOpenProject: tasks.openProject,
+    });
+    const navigation = initializeWorkspaceNavigation({
+        onCloseProject: tasks.closeProject,
+        onOpenTask: async (projectId, taskId) => {
+            const openedProject = await projects.openProjectById(projectId);
+            return openedProject && tasks.openTask(taskId);
+        },
     });
 
     initializeAuthentication({
         onAuthenticated: async (user) => {
             tasks.setUser(user);
             projects.setUser(user);
+            navigation.setUser(user);
             await projects.loadProjects();
         },
         onSignedOut: () => {
+            navigation.clear();
             projects.clear();
             tasks.setUser(null);
             tasks.closeProject();

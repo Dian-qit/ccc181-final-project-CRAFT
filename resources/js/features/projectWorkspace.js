@@ -1,12 +1,25 @@
-import { createProject, fetchProjects, joinProject } from '../services/projectService';
-import { formatDeadline, getProfileName } from '../utils/format';
+import {
+    createProject,
+    deleteProject,
+    fetchProjects,
+    joinProject,
+} from '../services/projectService';
 
 export const initializeProjectWorkspace = ({ onOpenProject }) => {
     const dashboardMessage = document.querySelector('#dashboard-message');
     const createProjectToggle = document.querySelector('#create-project-toggle');
     const joinProjectToggle = document.querySelector('#join-project-toggle');
-    const createProjectPanel = document.querySelector('#create-project-panel');
-    const joinProjectPanel = document.querySelector('#join-project-panel');
+    const createProjectDialog = document.querySelector('#create-project-dialog');
+    const joinProjectDialog = document.querySelector('#join-project-dialog');
+    const createProjectMessage = document.querySelector('#create-project-message');
+    const joinProjectMessage = document.querySelector('#join-project-message');
+    const projectDeleteDialog = document.querySelector('#project-delete-dialog');
+    const projectDeleteName = document.querySelector('#project-delete-name');
+    const projectDeleteConfirmation = document.querySelector('#project-delete-confirmation');
+    const projectDeleteMessage = document.querySelector('#project-delete-message');
+    const confirmProjectDeleteButton = document.querySelector('#confirm-project-delete');
+    const cancelProjectDeleteButton = document.querySelector('#cancel-project-delete');
+    const closeProjectDeleteButton = document.querySelector('#close-project-delete');
     const createProjectForm = document.querySelector('#create-project-form');
     const joinProjectForm = document.querySelector('#join-project-form');
     const createProjectSubmit = document.querySelector('#create-project-submit');
@@ -19,82 +32,167 @@ export const initializeProjectWorkspace = ({ onOpenProject }) => {
     const emptyProjects = document.querySelector('#empty-projects');
     const projectsList = document.querySelector('#projects-list');
     let currentUser = null;
+    let pendingProjectDeletion = null;
+    let onProjectDeleted = null;
+    let loadedProjects = [];
 
     const setDashboardMessage = (message, isError = false) => {
         dashboardMessage.textContent = message;
         dashboardMessage.classList.toggle('is-error', isError);
     };
 
+    const setProjectFormMessage = (messageElement, message, isError = false) => {
+        messageElement.textContent = message;
+        messageElement.classList.toggle('is-error', isError);
+    };
+
+    const requestProjectDeletion = (project, onDeleted = null) => {
+        pendingProjectDeletion = project;
+        onProjectDeleted = onDeleted;
+        projectDeleteName.textContent = project.name;
+        projectDeleteConfirmation.value = '';
+        projectDeleteMessage.textContent = '';
+        projectDeleteMessage.classList.remove('is-error');
+        confirmProjectDeleteButton.disabled = true;
+        projectDeleteDialog.showModal();
+        projectDeleteConfirmation.focus();
+    };
+
     const closeProjectPanels = () => {
-        createProjectPanel.hidden = true;
-        joinProjectPanel.hidden = true;
+        if (createProjectDialog.open) {
+            createProjectDialog.close();
+        }
+
+        if (joinProjectDialog.open) {
+            joinProjectDialog.close();
+        }
+    };
+
+    const createProjectActionsMenu = (project) => {
+        const menu = document.createElement('details');
+        menu.className = 'project-actions-menu';
+        menu.dataset.projectActionsMenu = '';
+
+        const trigger = document.createElement('summary');
+        trigger.setAttribute('aria-label', `Actions for ${project.name}`);
+        trigger.title = `Actions for ${project.name}`;
+        const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        icon.setAttribute('viewBox', '0 0 24 24');
+        icon.setAttribute('aria-hidden', 'true');
+
+        for (const y of [5, 12, 19]) {
+            const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            dot.setAttribute('cx', '12');
+            dot.setAttribute('cy', String(y));
+            dot.setAttribute('r', '1.7');
+            icon.append(dot);
+        }
+
+        trigger.append(icon);
+
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'delete-task-button';
+        deleteButton.textContent = 'Delete project';
+        deleteButton.addEventListener('click', () => {
+            menu.open = false;
+            requestProjectDeletion(project);
+        });
+
+        const menuItems = document.createElement('div');
+        menuItems.className = 'project-actions-menu-items';
+        menuItems.append(deleteButton);
+        menu.append(trigger, menuItems);
+        return menu;
     };
 
     const createProjectCard = (project) => {
         const card = document.createElement('article');
         card.className = 'project-card';
 
-        const cardHeader = document.createElement('div');
-        cardHeader.className = 'project-card-header';
-
-        const title = document.createElement('h4');
-        title.textContent = project.name;
-
         const memberships = project.project_members ?? [];
-        const currentMembership = memberships.find((membership) => membership.user_id === currentUser.id);
-        const role = document.createElement('span');
-        role.className = 'project-role';
-        role.textContent = currentMembership?.role === 'leader' ? 'Leader' : 'Member';
-        cardHeader.append(title, role);
-
-        const course = document.createElement('p');
-        course.className = 'project-course';
-        course.textContent = project.course_code || 'Group project';
-
-        const meta = document.createElement('div');
-        meta.className = 'project-meta';
-
-        const deadline = document.createElement('span');
-        deadline.textContent = formatDeadline(project.final_deadline);
-
-        const memberCount = document.createElement('span');
-        memberCount.textContent = `${memberships.length} ${memberships.length === 1 ? 'member' : 'members'}`;
-        meta.append(deadline, memberCount);
-
-        const roster = document.createElement('div');
-        roster.className = 'project-roster';
-
-        const rosterLabel = document.createElement('span');
-        rosterLabel.className = 'project-roster-label';
-        rosterLabel.textContent = 'Project team';
-
-        const rosterNames = memberships.map((membership) => getProfileName(membership.profiles));
-        const rosterText = document.createElement('span');
-        rosterText.textContent = rosterNames.slice(0, 3).join(', ')
-            + (rosterNames.length > 3 ? ` +${rosterNames.length - 3} more` : '');
-        roster.append(rosterLabel, rosterText);
-
-        const invite = document.createElement('div');
-        invite.className = 'project-invite';
-
-        const inviteLabel = document.createElement('span');
-        inviteLabel.textContent = 'Invite code';
-
-        const inviteCode = document.createElement('code');
-        inviteCode.textContent = project.invite_code;
-        invite.append(inviteLabel, inviteCode);
+        const tasks = project.tasks ?? [];
+        const completedTasks = tasks.filter((task) => task.status === 'completed').length;
+        const progress = tasks.length === 0 ? 0 : Math.round((completedTasks / tasks.length) * 100);
+        const course = project.course_code || 'Group project';
+        const deadline = getDeadlineSummary(project.final_deadline);
 
         const openButton = document.createElement('button');
         openButton.type = 'button';
-        openButton.className = 'open-project-button';
-        openButton.textContent = 'Open project →';
+        openButton.className = 'project-card-open';
+        openButton.setAttribute('aria-label', `Open ${project.name}`);
+
+        const courseBadge = document.createElement('span');
+        courseBadge.className = 'project-card-course';
+        courseBadge.textContent = course;
+
+        const title = document.createElement('span');
+        title.className = 'project-card-title';
+        title.textContent = project.name;
+
+        const progressTrack = document.createElement('span');
+        progressTrack.className = 'project-progress-track';
+        progressTrack.setAttribute('role', 'progressbar');
+        progressTrack.setAttribute('aria-label', `${project.name} tasks completed`);
+        progressTrack.setAttribute('aria-valuemin', '0');
+        progressTrack.setAttribute('aria-valuemax', '100');
+        progressTrack.setAttribute('aria-valuenow', String(progress));
+
+        const progressValue = document.createElement('span');
+        progressValue.className = 'project-progress-value';
+        progressValue.style.width = `${progress}%`;
+        progressTrack.append(progressValue);
+
+        const stats = document.createElement('span');
+        stats.className = 'project-card-stats';
+
+        const taskSummary = document.createElement('span');
+        taskSummary.textContent = `${completedTasks} of ${tasks.length} tasks done`;
+
+        const deadlineSummary = document.createElement('span');
+        deadlineSummary.textContent = deadline;
+        stats.append(taskSummary, deadlineSummary);
+
+        const memberSummary = document.createElement('span');
+        memberSummary.className = 'project-card-members';
+        memberSummary.textContent = `${memberships.length} ${memberships.length === 1 ? 'member' : 'members'}`;
+
+        openButton.append(courseBadge, title, progressTrack, stats, memberSummary);
         openButton.addEventListener('click', () => {
             void onOpenProject(project);
         });
 
-        card.append(cardHeader, course, meta, roster, invite, openButton);
+        card.append(openButton);
+
+        if (memberships.some((membership) => {
+            return membership.user_id === currentUser?.id && membership.role === 'leader';
+        })) {
+            card.append(createProjectActionsMenu(project));
+        }
 
         return card;
+    };
+
+    const getDeadlineSummary = (deadline) => {
+        if (!deadline) {
+            return 'No deadline';
+        }
+
+        const [year, month, day] = deadline.split('-').map(Number);
+        const deadlineDate = new Date(year, month - 1, day);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const daysRemaining = Math.round((deadlineDate - today) / 86400000);
+
+        if (daysRemaining < 0) {
+            return `${Math.abs(daysRemaining)} ${Math.abs(daysRemaining) === 1 ? 'day' : 'days'} overdue`;
+        }
+
+        if (daysRemaining === 0) {
+            return 'Due today';
+        }
+
+        return `${daysRemaining} ${daysRemaining === 1 ? 'day' : 'days'} left`;
     };
 
     const loadProjects = async () => {
@@ -102,9 +200,11 @@ export const initializeProjectWorkspace = ({ onOpenProject }) => {
         projectCount.textContent = '';
         emptyProjects.hidden = true;
         projectsList.replaceChildren();
+        loadedProjects = [];
 
         try {
             const projects = await fetchProjects();
+            loadedProjects = projects;
 
             projectCount.textContent = `${projects.length} ${projects.length === 1 ? 'project' : 'projects'}`;
             emptyProjects.hidden = projects.length > 0;
@@ -121,11 +221,18 @@ export const initializeProjectWorkspace = ({ onOpenProject }) => {
         }
     };
 
-    const submitProjectForm = async (projectForm, submitButton, submitText, action, successMessage) => {
+    const submitProjectForm = async (
+        projectForm,
+        submitButton,
+        submitText,
+        messageElement,
+        action,
+        successMessage,
+    ) => {
         const buttonLabel = submitButton.querySelector('span');
         submitButton.disabled = true;
         buttonLabel.textContent = 'Please wait...';
-        setDashboardMessage('');
+        setProjectFormMessage(messageElement, '');
 
         try {
             const { error } = await action();
@@ -141,7 +248,8 @@ export const initializeProjectWorkspace = ({ onOpenProject }) => {
                 setDashboardMessage(successMessage);
             }
         } catch (error) {
-            setDashboardMessage(
+            setProjectFormMessage(
+                messageElement,
                 error instanceof Error ? error.message : 'We could not complete that request. Please try again.',
                 true,
             );
@@ -151,35 +259,117 @@ export const initializeProjectWorkspace = ({ onOpenProject }) => {
         }
     };
 
-    createProjectToggle.addEventListener('click', () => {
-        const shouldOpen = createProjectPanel.hidden;
-        closeProjectPanels();
-        createProjectPanel.hidden = !shouldOpen;
+    const closeProjectDeleteDialog = () => {
+        pendingProjectDeletion = null;
+        onProjectDeleted = null;
+        projectDeleteConfirmation.value = '';
+        confirmProjectDeleteButton.disabled = true;
 
-        if (shouldOpen) {
-            projectNameInput.focus();
+        if (projectDeleteDialog.open) {
+            projectDeleteDialog.close();
         }
+    };
+
+    const confirmProjectDeletion = async () => {
+        if (!pendingProjectDeletion
+            || projectDeleteConfirmation.value !== pendingProjectDeletion.name) {
+            return;
+        }
+
+        const project = pendingProjectDeletion;
+        const handleProjectDeleted = onProjectDeleted;
+        confirmProjectDeleteButton.disabled = true;
+        confirmProjectDeleteButton.textContent = 'Deleting...';
+        projectDeleteMessage.textContent = '';
+        projectDeleteMessage.classList.remove('is-error');
+
+        try {
+            await deleteProject(project.id);
+            closeProjectDeleteDialog();
+            handleProjectDeleted?.();
+
+            if (await loadProjects()) {
+                setDashboardMessage(`“${project.name}” was deleted.`);
+            }
+        } catch (error) {
+            projectDeleteMessage.textContent = error instanceof Error
+                ? error.message
+                : 'We could not delete this project. Please try again.';
+            projectDeleteMessage.classList.add('is-error');
+        } finally {
+            confirmProjectDeleteButton.textContent = 'Delete project';
+            confirmProjectDeleteButton.disabled = projectDeleteConfirmation.value
+                !== pendingProjectDeletion?.name;
+        }
+    };
+
+    createProjectToggle.addEventListener('click', () => {
+        closeProjectPanels();
+        setProjectFormMessage(createProjectMessage, '');
+        createProjectDialog.showModal();
+        projectNameInput.focus();
     });
 
     joinProjectToggle.addEventListener('click', () => {
-        const shouldOpen = joinProjectPanel.hidden;
         closeProjectPanels();
-        joinProjectPanel.hidden = !shouldOpen;
-
-        if (shouldOpen) {
-            inviteCodeInput.focus();
-        }
+        setProjectFormMessage(joinProjectMessage, '');
+        joinProjectDialog.showModal();
+        inviteCodeInput.focus();
     });
 
-    document.querySelector('#cancel-create-project').addEventListener('click', closeProjectPanels);
-    document.querySelector('#cancel-join-project').addEventListener('click', closeProjectPanels);
+    document.querySelector('#cancel-create-project').addEventListener('click', () => {
+        createProjectDialog.close();
+    });
+    document.querySelector('#cancel-join-project').addEventListener('click', () => {
+        joinProjectDialog.close();
+    });
+
+    for (const dialog of [createProjectDialog, joinProjectDialog]) {
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) {
+                dialog.close();
+            }
+        });
+    }
+
+    projectDeleteConfirmation.addEventListener('input', () => {
+        confirmProjectDeleteButton.disabled = projectDeleteConfirmation.value
+            !== pendingProjectDeletion?.name;
+    });
+    confirmProjectDeleteButton.addEventListener('click', () => {
+        void confirmProjectDeletion();
+    });
+    cancelProjectDeleteButton.addEventListener('click', closeProjectDeleteDialog);
+    closeProjectDeleteButton.addEventListener('click', closeProjectDeleteDialog);
+    projectDeleteDialog.addEventListener('click', (event) => {
+        if (event.target === projectDeleteDialog) {
+            closeProjectDeleteDialog();
+        }
+    });
+    projectDeleteDialog.addEventListener('close', () => {
+        pendingProjectDeletion = null;
+        onProjectDeleted = null;
+        projectDeleteConfirmation.value = '';
+        confirmProjectDeleteButton.disabled = true;
+    });
+    document.addEventListener('click', (event) => {
+        document.querySelectorAll('[data-project-actions-menu][open]').forEach((menu) => {
+            if (!menu.contains(event.target)) {
+                menu.open = false;
+            }
+        });
+    });
 
     createProjectForm.addEventListener('submit', async (event) => {
         event.preventDefault();
         const name = projectNameInput.value.trim();
 
         if (!name || !currentUser) {
-            setDashboardMessage('Enter a project title and sign in to create a project.', true);
+            setProjectFormMessage(
+                createProjectMessage,
+                'Enter a project title and sign in to create a project.',
+                true,
+            );
             return;
         }
 
@@ -187,6 +377,7 @@ export const initializeProjectWorkspace = ({ onOpenProject }) => {
             createProjectForm,
             createProjectSubmit,
             'Create project',
+            createProjectMessage,
             () => createProject({
                 name,
                 course_code: courseCodeInput.value.trim() || null,
@@ -198,10 +389,14 @@ export const initializeProjectWorkspace = ({ onOpenProject }) => {
 
     joinProjectForm.addEventListener('submit', async (event) => {
         event.preventDefault();
-        const inviteCode = inviteCodeInput.value.trim().toUpperCase();
+        const inviteCode = inviteCodeInput.value
+            .trim()
+            .toUpperCase()
+            .replace(/^CRAFT-/, '')
+            .replace(/-/g, '');
 
         if (!/^[A-F0-9]{16}$/.test(inviteCode)) {
-            setDashboardMessage('Enter the 16-character invite code from your project leader.', true);
+            setProjectFormMessage(joinProjectMessage, 'Enter a valid CRAFT invite code.', true);
             return;
         }
 
@@ -209,6 +404,7 @@ export const initializeProjectWorkspace = ({ onOpenProject }) => {
             joinProjectForm,
             joinProjectSubmit,
             'Join project',
+            joinProjectMessage,
             () => joinProject(inviteCode),
             'You joined the project.',
         );
@@ -218,10 +414,23 @@ export const initializeProjectWorkspace = ({ onOpenProject }) => {
         setUser(user) {
             currentUser = user;
         },
+        async openProjectById(projectId) {
+            const project = loadedProjects.find((loadedProject) => loadedProject.id === projectId);
+
+            if (!project) {
+                return false;
+            }
+
+            await onOpenProject(project);
+            return true;
+        },
         loadProjects,
+        requestProjectDeletion,
         clear() {
             currentUser = null;
+            loadedProjects = [];
             closeProjectPanels();
+            closeProjectDeleteDialog();
             projectCount.textContent = '';
             projectsList.replaceChildren();
             emptyProjects.hidden = true;

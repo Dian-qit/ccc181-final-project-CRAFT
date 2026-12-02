@@ -3,12 +3,28 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f5f7f4">
+    <meta name="theme-color" content="#17201d">
     <title>CRAFT | Collaborative work, made clear</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
     <main class="auth-layout">
+        <section class="intro-panel" id="auth-intro" aria-labelledby="brand-name">
+            <a class="brand" href="{{ route('home') }}" aria-label="CRAFT home">
+                <span id="brand-name">CRAFT</span>
+            </a>
+            <div class="intro-copy">
+                <h1>Everyone knows what they own, and when it is due.</h1>
+                <p>A shared workspace for student group projects: assign tasks, attach proof of work, and follow up kindly before deadlines slip.</p>
+            </div>
+            <ul class="intro-features" aria-label="CRAFT features">
+                <li>Kanban and list views</li>
+                <li>Deliverables for every task</li>
+                <li>Friendly project activity</li>
+                <li>Leader and member roles</li>
+            </ul>
+        </section>
+
         <section class="form-panel" aria-label="CRAFT account and project workspace">
             <div class="form-wrap" id="auth-panel">
                 <div class="mobile-brand">
@@ -16,145 +32,120 @@
                     <span>CRAFT</span>
                 </div>
                 <p class="eyebrow form-eyebrow">Your team’s next chapter</p>
-                <h2 id="form-title">Welcome back</h2>
-                <p class="form-subtitle" id="form-subtitle">Sign in to pick up where your team left off.</p>
-
-                <div class="auth-switch" role="tablist" aria-label="Choose an account action">
-                    <button class="switch-button is-active" id="sign-in-tab" type="button" role="tab" aria-selected="true">Sign in</button>
-                    <button class="switch-button" id="sign-up-tab" type="button" role="tab" aria-selected="false">Create account</button>
-                </div>
+                <h2>Welcome to CRAFT</h2>
+                <p class="form-subtitle">Sign in securely with your Google account to continue.</p>
 
                 <button class="google-button" id="google-auth-button" type="button">
                     <span class="google-mark" aria-hidden="true">G</span>
                     <span id="google-button-label">Continue with Google</span>
                 </button>
-                <div class="auth-divider"><span>or continue with email</span></div>
-
-                <form id="auth-form">
-                    <div class="field-group is-hidden" id="name-field">
-                        <label for="full-name">Your name</label>
-                        <input id="full-name" name="fullName" type="text" autocomplete="name" placeholder="e.g. Jamie Lee" disabled>
-                    </div>
-
-                    <div class="field-group">
-                        <label for="email">Email address</label>
-                        <input id="email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required>
-                    </div>
-
-                    <div class="field-group">
-                        <div class="label-row">
-                            <label for="password">Password</label>
-                        </div>
-                        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="At least 8 characters" minlength="8" required>
-                    </div>
-
-                    <div class="field-group is-hidden" id="confirm-password-field">
-                        <label for="confirm-password">Confirm password</label>
-                        <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Enter your password again" disabled>
-                    </div>
-
-                    <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
-
-                    <button class="submit-button" id="submit-button" type="submit">
-                        <span id="submit-label">Sign in to CRAFT</span>
-                        <span class="button-arrow" aria-hidden="true">→</span>
-                    </button>
-                </form>
+                <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
 
                 <p class="terms-copy">By continuing, you agree to use CRAFT responsibly with your team.</p>
                 <div class="form-footer">
                     <span>Made for teams that follow through</span>
-                    <span class="footer-spark" aria-hidden="true">✳</span>
+                    <svg class="footer-spark" aria-hidden="true" viewBox="0 0 24 24">
+                        <path d="M12 3.5 14.2 9.8 20.5 12l-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.2L12 3.5Z" />
+                    </svg>
                 </div>
             </div>
 
             <div class="dashboard-wrap" id="dashboard-panel" hidden>
-                <div id="project-overview">
-                <div class="mobile-brand dashboard-mobile-brand">
-                    <span class="brand-mark" aria-hidden="true">c</span>
-                    <span>CRAFT</span>
-                </div>
-
-                <header class="dashboard-header">
-                    <div>
-                        <p class="eyebrow form-eyebrow">Project workspace</p>
-                        <h2 id="dashboard-title">Your projects</h2>
+                <header class="workspace-topbar">
+                    <a class="workspace-brand" href="{{ route('home') }}" aria-label="CRAFT home">CRAFT</a>
+                    <div class="workspace-user">
                         <p class="dashboard-greeting" id="dashboard-greeting"></p>
+                        <button class="signout-button" id="sign-out-button" type="button">Log out</button>
                     </div>
-                    <button class="signout-button" id="sign-out-button" type="button">Sign out</button>
+                </header>
+
+                <div class="workspace-shell">
+                    <nav class="workspace-nav" aria-label="Workspace navigation">
+                        <button class="workspace-nav-button is-active" id="workspace-projects-nav" type="button" data-workspace-view="projects" aria-current="page" title="Projects">
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3" /><path d="M8 5V3.5h8V5M8 10h8M8 14h5" /></svg>
+                            <span class="workspace-nav-label">Projects</span>
+                        </button>
+                        <button class="workspace-nav-button" id="workspace-tasks-nav" type="button" data-workspace-view="tasks" title="My tasks">
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 7 1.5 1.5L8 6M11 7h9M4 13l1.5 1.5L8 12M11 13h9M4 19l1.5 1.5L8 18M11 19h9" /></svg>
+                            <span class="workspace-nav-label">My tasks</span>
+                        </button>
+                        <button class="workspace-nav-button" id="workspace-calendar-nav" type="button" data-workspace-view="calendar" title="Calendar">
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17M8 13h.01M12 13h.01M16 13h.01M8 16.5h.01M12 16.5h.01" /></svg>
+                            <span class="workspace-nav-label">Calendar</span>
+                        </button>
+                    </nav>
+                    <div class="workspace-main">
+                <div id="project-overview">
+                <header class="dashboard-header project-overview-header">
+                    <div class="dashboard-title">
+                        <p class="eyebrow form-eyebrow">Student project workspace</p>
+                        <h2 id="dashboard-title">My projects</h2>
+                        <span class="project-count" id="project-count"></span>
+                    </div>
+                    <div class="dashboard-actions">
+                        <button class="dashboard-action-button dashboard-action-secondary" id="create-project-toggle" type="button">Create project</button>
+                        <button class="dashboard-action-button" id="join-project-toggle" type="button">Join with code</button>
+                    </div>
                 </header>
 
                 <p class="dashboard-message" id="dashboard-message" role="status" aria-live="polite"></p>
 
-                <div class="dashboard-actions">
-                    <button class="action-card" id="create-project-toggle" type="button">
-                        <span class="action-card-icon" aria-hidden="true">+</span>
-                        <span>
-                            <strong>Create a project</strong>
-                            <small>Start a group workspace</small>
-                        </span>
-                    </button>
-                    <button class="action-card" id="join-project-toggle" type="button">
-                        <span class="action-card-icon action-card-icon-join" aria-hidden="true">↗</span>
-                        <span>
-                            <strong>Join a project</strong>
-                            <small>Enter your team’s invite code</small>
-                        </span>
-                    </button>
-                </div>
-
-                <section class="project-form-card" id="create-project-panel" aria-labelledby="create-project-title" hidden>
-                    <h3 id="create-project-title">Create a project</h3>
-                    <form id="create-project-form">
-                        <div class="project-field-grid">
-                            <div class="field-group">
-                                <label for="project-name">Project title</label>
-                                <input id="project-name" name="name" type="text" maxlength="120" placeholder="e.g. CRAFT Capstone" required>
+                <dialog class="project-dialog" id="create-project-dialog" aria-labelledby="create-project-title">
+                    <section class="project-form-card">
+                        <h3 id="create-project-title">Create a project</h3>
+                        <p class="project-dialog-message" id="create-project-message" role="status" aria-live="polite"></p>
+                        <form id="create-project-form">
+                            <div class="project-field-grid">
+                                <div class="field-group">
+                                    <label for="project-name">Project title</label>
+                                    <input id="project-name" name="name" type="text" maxlength="120" placeholder="e.g. CRAFT Capstone" required>
+                                </div>
+                                <div class="field-group">
+                                    <label for="course-code">Course code <span class="optional-label">Optional</span></label>
+                                    <input id="course-code" name="courseCode" type="text" maxlength="40" placeholder="e.g. CCC181">
+                                </div>
                             </div>
                             <div class="field-group">
-                                <label for="course-code">Course code <span class="optional-label">Optional</span></label>
-                                <input id="course-code" name="courseCode" type="text" maxlength="40" placeholder="e.g. CCC181">
+                                <label for="final-deadline">Final deadline <span class="optional-label">Optional</span></label>
+                                <input id="final-deadline" name="finalDeadline" type="date">
                             </div>
-                        </div>
-                        <div class="field-group">
-                            <label for="final-deadline">Final deadline <span class="optional-label">Optional</span></label>
-                            <input id="final-deadline" name="finalDeadline" type="date">
-                        </div>
-                        <div class="project-form-actions">
-                            <button class="submit-button" id="create-project-submit" type="submit">
-                                <span>Create project</span>
-                                <span class="button-arrow" aria-hidden="true">→</span>
-                            </button>
-                            <button class="text-button" id="cancel-create-project" type="button">Cancel</button>
-                        </div>
-                    </form>
-                </section>
+                            <div class="project-form-actions">
+                                <button class="submit-button" id="create-project-submit" type="submit">
+                                    <span>Create project</span>
+                                    <svg class="button-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+                                </button>
+                                <button class="text-button" id="cancel-create-project" type="button">Cancel</button>
+                            </div>
+                        </form>
+                    </section>
+                </dialog>
 
-                <section class="project-form-card" id="join-project-panel" aria-labelledby="join-project-title" hidden>
-                    <h3 id="join-project-title">Join a project</h3>
-                    <p class="project-form-description">Ask a project leader for the 16-character invite code.</p>
-                    <form id="join-project-form">
-                        <div class="field-group">
-                            <label for="invite-code">Project invite code</label>
-                            <input id="invite-code" name="inviteCode" type="text" minlength="16" maxlength="16" pattern="[A-Fa-f0-9]{16}" autocomplete="off" autocapitalize="characters" placeholder="e.g. 7C91AB23D4E5F607" required>
-                        </div>
-                        <div class="project-form-actions">
-                            <button class="submit-button" id="join-project-submit" type="submit">
-                                <span>Join project</span>
-                                <span class="button-arrow" aria-hidden="true">→</span>
-                            </button>
-                            <button class="text-button" id="cancel-join-project" type="button">Cancel</button>
-                        </div>
-                    </form>
-                </section>
+                <dialog class="project-dialog" id="join-project-dialog" aria-labelledby="join-project-title">
+                    <section class="project-form-card">
+                        <h3 id="join-project-title">Join a project</h3>
+                        <p class="project-form-description">Enter the invite code shared by a member of the project.</p>
+                        <p class="project-dialog-message" id="join-project-message" role="status" aria-live="polite"></p>
+                        <form id="join-project-form">
+                            <div class="field-group">
+                                <label for="invite-code">Project invite code</label>
+                                <input id="invite-code" name="inviteCode" type="text" minlength="16" maxlength="25" pattern="(?:CRAFT-)?[A-Fa-f0-9-]{16,19}" autocomplete="off" autocapitalize="characters" placeholder="CRAFT-7C91-AB23-D4E5-F607" required>
+                            </div>
+                            <div class="project-form-actions">
+                                <button class="submit-button" id="join-project-submit" type="submit">
+                                    <span>Join project</span>
+                                    <svg class="button-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+                                </button>
+                                <button class="text-button" id="cancel-join-project" type="button">Cancel</button>
+                            </div>
+                        </form>
+                    </section>
+                </dialog>
 
-                <section class="projects-section" aria-labelledby="projects-section-title">
-                    <div class="projects-heading">
-                        <h3 id="projects-section-title">My projects</h3>
-                        <span class="project-count" id="project-count"></span>
-                    </div>
+                <section class="projects-section" aria-labelledby="dashboard-title">
                     <div class="empty-projects" id="empty-projects" hidden>
-                        <span class="empty-project-icon" aria-hidden="true">✳</span>
+                        <svg class="empty-project-icon" aria-hidden="true" viewBox="0 0 24 24">
+                            <path d="M12 3.5 14.2 9.8 20.5 12l-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.2L12 3.5Z" />
+                        </svg>
                         <h4>No projects yet</h4>
                         <p>Create a project for your group or join one with an invite code.</p>
                     </div>
@@ -162,26 +153,80 @@
                 </section>
                 </div>
 
+                <dialog class="project-delete-dialog" id="project-delete-dialog" aria-labelledby="project-delete-heading">
+                    <div class="project-delete-dialog-content">
+                        <button class="task-management-close" id="close-project-delete" type="button" aria-label="Cancel project deletion">
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+                        </button>
+                        <h3 id="project-delete-heading">Delete project?</h3>
+                        <p>Deleting <strong id="project-delete-name"></strong> permanently removes its tasks, submissions, and activity. To confirm, type the project name below.</p>
+                        <label class="project-delete-confirm-label" for="project-delete-confirmation">Project name</label>
+                        <input class="project-delete-confirm-input" id="project-delete-confirmation" type="text" autocomplete="off" spellcheck="false">
+                        <p class="project-delete-message" id="project-delete-message" role="status" aria-live="polite"></p>
+                        <div class="task-delete-actions">
+                            <button class="text-button" id="cancel-project-delete" type="button">Cancel</button>
+                            <button class="delete-confirm-button" id="confirm-project-delete" type="button" disabled>Delete project</button>
+                        </div>
+                    </div>
+                </dialog>
+
                 <section class="project-detail-panel" id="project-detail-panel" aria-labelledby="selected-project-title" hidden>
-                    <button class="back-button" id="back-to-projects" type="button">← All projects</button>
+                    <button class="back-button" id="back-to-projects" type="button">
+                        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 18-6-6 6-6M8 12h12" /></svg>
+                        All projects
+                    </button>
                     <header class="project-detail-header">
                         <div>
                             <p class="eyebrow form-eyebrow">Project workspace</p>
                             <h2 id="selected-project-title"></h2>
                             <p class="project-detail-subtitle" id="selected-project-subtitle"></p>
                         </div>
-                        <div class="detail-invite">
-                            <span>Invite code</span>
-                            <code id="selected-project-invite"></code>
-                        </div>
+                        <button class="invite-button" id="open-invite-dialog" type="button">Invite</button>
                     </header>
 
+                    <dialog class="invite-dialog" id="invite-dialog" aria-labelledby="invite-dialog-title">
+                        <div class="invite-dialog-content">
+                            <h2 id="invite-dialog-title">Invite members</h2>
+                            <p>Share this group code. Members join from “My projects”.</p>
+                            <div class="invite-code-row">
+                                <code id="selected-project-invite"></code>
+                                <button class="copy-invite-button" id="copy-invite-code" type="button">Copy code</button>
+                            </div>
+                            <p class="invite-copy-message" id="invite-copy-message" role="status" aria-live="polite"></p>
+                            <div class="invite-dialog-actions">
+                                <button class="text-button" id="close-invite-dialog" type="button">Cancel</button>
+                            </div>
+                        </div>
+                    </dialog>
+
+                    <div class="project-workspace-layout">
+                        <nav class="project-tabs project-sidebar" role="tablist" aria-label="Project sections">
+                            <button class="project-tab is-active" id="project-tasks-tab" type="button" role="tab" aria-selected="true" aria-controls="project-tasks-view">
+                                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 7 1.5 1.5L9 6M12 7h7M5 13l1.5 1.5L9 12M12 13h7M5 19l1.5 1.5L9 18M12 19h7" /></svg>
+                                <span>Tasks</span>
+                            </button>
+                            <button class="project-tab" id="project-activity-tab" type="button" role="tab" aria-selected="false" aria-controls="project-activity-view">
+                                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 7v5l3 2M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" /></svg>
+                                <span>Activity</span>
+                            </button>
+                            <button class="project-tab" id="project-manage-tab" type="button" role="tab" aria-selected="false" aria-controls="project-manage-view" hidden>
+                                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" /><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.8 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.8-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.8-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.8 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1Z" /></svg>
+                                <span>Manage</span>
+                            </button>
+                        </nav>
+                        <div class="project-content">
+
+                    <section id="project-tasks-view" role="tabpanel" aria-labelledby="project-tasks-tab">
                     <div class="task-toolbar">
                         <div class="projects-heading">
                             <h3 id="task-section-title">Tasks</h3>
                             <span class="project-count" id="task-count"></span>
                         </div>
                         <div class="task-toolbar-controls">
+                            <div class="task-view-toggle" role="group" aria-label="Task layout">
+                                <button class="task-view-button is-active" id="task-view-board" type="button" aria-pressed="true">Board</button>
+                                <button class="task-view-button" id="task-view-list" type="button" aria-pressed="false">List</button>
+                            </div>
                             <label class="filter-label" for="task-status-filter">Status</label>
                             <select id="task-status-filter">
                                 <option value="all">All tasks</option>
@@ -195,53 +240,207 @@
 
                     <p class="dashboard-message" id="task-message" role="status" aria-live="polite"></p>
 
-                    <section class="project-form-card task-form-card" id="task-form-panel" aria-labelledby="task-form-title" hidden>
-                        <h3 id="task-form-title">Create a task</h3>
-                        <form id="task-form">
-                            <div class="project-field-grid">
-                                <div class="field-group">
-                                    <label for="task-title">Task title</label>
-                                    <input id="task-title" name="title" type="text" maxlength="160" placeholder="e.g. Draft the project outline" required>
-                                </div>
-                                <div class="field-group">
-                                    <label for="task-due-date">Due date <span class="optional-label">Optional</span></label>
-                                    <input id="task-due-date" name="dueDate" type="date">
-                                </div>
-                            </div>
-                            <div class="field-group">
-                                <label for="task-description">Description <span class="optional-label">Optional</span></label>
-                                <textarea id="task-description" name="description" rows="3" maxlength="4000" placeholder="Add helpful context or acceptance criteria"></textarea>
-                            </div>
-                            <div class="field-group">
-                                <label for="task-status">Status</label>
-                                <select id="task-status" name="status">
-                                    <option value="not_started">Not started</option>
-                                    <option value="in_progress">In progress</option>
-                                    <option value="completed">Completed</option>
-                                </select>
-                            </div>
-                            <fieldset class="assignee-fieldset">
-                                <legend>Assign to <span class="optional-label">Optional</span></legend>
-                                <div class="assignee-options" id="assignee-options"></div>
-                            </fieldset>
-                            <div class="project-form-actions">
-                                <button class="submit-button" id="save-task-button" type="submit">
-                                    <span id="save-task-label">Create task</span>
-                                    <span class="button-arrow" aria-hidden="true">→</span>
-                                </button>
-                                <button class="text-button" id="cancel-task-form" type="button">Cancel</button>
-                            </div>
-                        </form>
-                    </section>
-
                     <div class="empty-projects" id="empty-tasks" hidden>
-                        <span class="empty-project-icon" aria-hidden="true">✳</span>
+                        <svg class="empty-project-icon" aria-hidden="true" viewBox="0 0 24 24">
+                            <path d="M12 3.5 14.2 9.8 20.5 12l-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.2L12 3.5Z" />
+                        </svg>
                         <h4>No tasks yet</h4>
                         <p>Create the first task and assign responsibility to your teammates.</p>
                     </div>
-                    <div class="tasks-list" id="tasks-list"></div>
+                    <div class="task-board" id="task-board" aria-label="Tasks by status"></div>
+                    <div class="tasks-table-wrap tasks-list" id="tasks-list">
+                        <table class="tasks-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Task</th>
+                                    <th scope="col">Assigned</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Due</th>
+                                    <th scope="col">Submitted</th>
+                                    <th scope="col">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tasks-table-body"></tbody>
+                        </table>
+                    </div>
+                    </section>
 
-                    <section class="activity-section" aria-labelledby="activity-section-title">
+                    <dialog class="task-form-dialog" id="task-form-dialog" aria-labelledby="task-form-title">
+                        <div class="task-form-dialog-content">
+                            <button class="task-management-close" id="close-task-form" type="button" aria-label="Close task form">
+                                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+                            </button>
+                            <section class="project-form-card task-form-card">
+                                <h3 id="task-form-title">Create a task</h3>
+                                <p class="task-form-message" id="task-form-message" role="status" aria-live="polite"></p>
+                                <form id="task-form">
+                                    <div class="project-field-grid">
+                                        <div class="field-group">
+                                            <label for="task-title">Task title</label>
+                                            <input id="task-title" name="title" type="text" maxlength="160" placeholder="e.g. Draft the project outline" required>
+                                        </div>
+                                        <div class="field-group">
+                                            <label for="task-due-date">Due date <span class="optional-label">Optional</span></label>
+                                            <input id="task-due-date" name="dueDate" type="date">
+                                        </div>
+                                    </div>
+                                    <div class="field-group">
+                                        <label for="task-description">Description <span class="optional-label">Optional</span></label>
+                                        <textarea id="task-description" name="description" rows="3" maxlength="4000" placeholder="Add helpful context or acceptance criteria"></textarea>
+                                    </div>
+                                    <div class="field-group">
+                                        <label for="task-status">Status</label>
+                                        <select id="task-status" name="status">
+                                            <option value="not_started">Not started</option>
+                                            <option value="in_progress">In progress</option>
+                                            <option value="completed">Completed</option>
+                                        </select>
+                                    </div>
+                                    <fieldset class="assignee-fieldset">
+                                        <legend>Assign to <span class="optional-label">Optional</span></legend>
+                                        <div class="assignee-options" id="assignee-options"></div>
+                                    </fieldset>
+                                    <div class="project-form-actions">
+                                        <button class="submit-button" id="save-task-button" type="submit">
+                                            <span id="save-task-label">Create task</span>
+                                            <svg class="button-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+                                        </button>
+                                        <button class="text-button" id="cancel-task-form" type="button">Cancel</button>
+                                    </div>
+                                </form>
+                            </section>
+                        </div>
+                    </dialog>
+
+                    <dialog class="task-delete-dialog" id="task-delete-dialog" aria-labelledby="task-delete-heading">
+                        <div class="task-delete-dialog-content">
+                            <button class="task-management-close" id="close-task-delete" type="button" aria-label="Cancel task deletion">
+                                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+                            </button>
+                            <h3 id="task-delete-heading">Delete task?</h3>
+                            <p>You are about to delete <strong id="task-delete-title"></strong>. This cannot be undone.</p>
+                            <label class="task-delete-confirm-label" for="task-delete-confirmation">Type DELETE to confirm</label>
+                            <input class="task-delete-confirm-input" id="task-delete-confirmation" type="text" autocomplete="off" spellcheck="false">
+                            <div class="task-delete-actions">
+                                <button class="text-button" id="cancel-task-delete" type="button">Cancel</button>
+                                <button class="delete-confirm-button" id="confirm-task-delete" type="button" disabled>Delete task</button>
+                            </div>
+                        </div>
+                    </dialog>
+
+                    <dialog class="task-details-dialog" id="task-details-dialog" aria-labelledby="task-details-title">
+                        <div class="task-details-dialog-content">
+                            <button class="task-details-close" id="close-task-details" type="button" aria-label="Close task details">
+                                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+                            </button>
+                            <p class="task-details-message" id="task-details-message" role="status" aria-live="polite"></p>
+                            <div id="task-details-content"></div>
+                        </div>
+                    </dialog>
+
+                    <section class="manage-view" id="project-manage-view" role="tabpanel" aria-labelledby="project-manage-tab" hidden>
+                        <p class="dashboard-message" id="manage-message" role="status" aria-live="polite"></p>
+                        <div class="manage-overview-grid">
+                            <section class="manage-panel" aria-labelledby="manage-project-heading">
+                                <header class="manage-panel-header">
+                                    <h3 id="manage-project-heading">Project details</h3>
+                                    <span class="manage-role-badge">Leader</span>
+                                </header>
+                                <dl class="manage-project-details">
+                                    <div><dt>Project</dt><dd id="manage-project-name"></dd></div>
+                                    <div><dt>Course code</dt><dd id="manage-project-course"></dd></div>
+                                    <div><dt>Final deadline</dt><dd id="manage-project-deadline"></dd></div>
+                                    <div><dt>Invite code</dt><dd><code id="manage-project-invite"></code></dd></div>
+                                </dl>
+                                <div class="manage-project-actions">
+                                    <button class="task-table-action" id="edit-project-button" type="button">Edit project</button>
+                                    <button class="task-table-action delete-task-button" id="manage-delete-project-button" type="button">Delete project</button>
+                                </div>
+                            </section>
+
+                            <section class="manage-panel" aria-labelledby="manage-members-heading">
+                                <header class="manage-panel-header">
+                                    <h3 id="manage-members-heading">Members</h3>
+                                    <span class="project-count" id="manage-member-count"></span>
+                                </header>
+                                <ul class="manage-members-list" id="manage-members-list"></ul>
+                                <div class="manage-invite-row">
+                                    <p>Invite teammates using the project code.</p>
+                                    <button class="invite-button" id="manage-invite-button" type="button">Invite members</button>
+                                </div>
+                            </section>
+                        </div>
+
+                        <section class="manage-panel manage-tasks-panel" aria-labelledby="manage-tasks-heading">
+                            <header class="manage-panel-header">
+                                <div>
+                                    <h3 id="manage-tasks-heading">Tasks</h3>
+                                    <span class="project-count" id="manage-task-count"></span>
+                                </div>
+                                <button class="new-task-button" id="manage-new-task-button" type="button">+ Create task</button>
+                            </header>
+                            <div class="tasks-table-wrap">
+                                <table class="tasks-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Task</th>
+                                            <th scope="col">Assigned</th>
+                                            <th scope="col">Status</th>
+                                            <th scope="col">Due</th>
+                                            <th scope="col">Submitted</th>
+                                            <th scope="col">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="manage-tasks-table-body"></tbody>
+                                </table>
+                            </div>
+                        </section>
+                    </section>
+
+                    <dialog class="project-edit-dialog" id="project-edit-dialog" aria-labelledby="project-edit-heading">
+                        <div class="project-edit-dialog-content">
+                            <button class="task-management-close" id="close-project-edit" type="button" aria-label="Close project editor">
+                                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+                            </button>
+                            <h3 id="project-edit-heading">Edit project</h3>
+                            <p class="project-edit-message" id="project-edit-message" role="status" aria-live="polite"></p>
+                            <form id="project-edit-form">
+                                <div class="field-group">
+                                    <label for="edit-project-name">Project name</label>
+                                    <input id="edit-project-name" name="name" type="text" maxlength="120" required>
+                                </div>
+                                <div class="field-group">
+                                    <label for="edit-project-course">Course code <span class="optional-label">Optional</span></label>
+                                    <input id="edit-project-course" name="courseCode" type="text" maxlength="40">
+                                </div>
+                                <div class="field-group">
+                                    <label for="edit-project-deadline">Final deadline <span class="optional-label">Optional</span></label>
+                                    <input id="edit-project-deadline" name="finalDeadline" type="date">
+                                </div>
+                                <div class="project-form-actions">
+                                    <button class="submit-button" id="save-project-edit" type="submit">Save changes</button>
+                                    <button class="text-button" id="cancel-project-edit" type="button">Cancel</button>
+                                </div>
+                            </form>
+                        </div>
+                    </dialog>
+
+                    <dialog class="member-remove-dialog" id="member-remove-dialog" aria-labelledby="member-remove-heading">
+                        <div class="member-remove-dialog-content">
+                            <button class="task-management-close" id="close-member-remove" type="button" aria-label="Cancel member removal">
+                                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+                            </button>
+                            <h3 id="member-remove-heading">Remove project member?</h3>
+                            <p>Remove <strong id="member-remove-name"></strong> from this project? Their task assignments will also be cleared; their past submissions will remain in the project history.</p>
+                            <p class="member-remove-message" id="member-remove-message" role="status" aria-live="polite"></p>
+                            <div class="task-delete-actions">
+                                <button class="text-button" id="cancel-member-remove" type="button">Cancel</button>
+                                <button class="delete-confirm-button" id="confirm-member-remove" type="button">Remove member</button>
+                            </div>
+                        </div>
+                    </dialog>
+
+                    <section class="activity-section" id="project-activity-view" role="tabpanel" aria-labelledby="project-activity-tab" hidden>
                         <div class="projects-heading">
                             <h3 id="activity-section-title">Project activity</h3>
                             <span class="project-count" id="activity-count"></span>
@@ -249,6 +448,47 @@
                         <p class="activity-message" id="activity-message" role="status" aria-live="polite">No activity yet.</p>
                         <ol class="activity-list" id="activity-list" role="log" aria-labelledby="activity-section-title" aria-live="polite"></ol>
                     </section>
+                        </div>
+                    </div>
+                </section>
+                <section class="workspace-personal-view" id="workspace-tasks-view" aria-labelledby="workspace-tasks-title" hidden>
+                    <header class="workspace-view-header">
+                        <div>
+                            <p class="eyebrow form-eyebrow">Across your projects</p>
+                            <h2 id="workspace-tasks-title">My tasks</h2>
+                            <p class="workspace-view-description">Tasks assigned to you, in one place.</p>
+                        </div>
+                    </header>
+                    <p class="dashboard-message" id="workspace-tasks-message" role="status" aria-live="polite"></p>
+                    <div class="workspace-task-list" id="workspace-task-list"></div>
+                    <div class="empty-projects" id="workspace-tasks-empty" hidden>
+                        <h4>No assigned tasks yet</h4>
+                        <p>Tasks assigned to you across your projects will appear here.</p>
+                    </div>
+                </section>
+                <section class="workspace-personal-view" id="workspace-calendar-view" aria-labelledby="workspace-calendar-title" hidden>
+                    <header class="workspace-view-header workspace-calendar-header">
+                        <div>
+                            <p class="eyebrow form-eyebrow">Your deadlines</p>
+                            <h2 id="workspace-calendar-title">Calendar</h2>
+                            <p class="workspace-view-description">Due dates for tasks assigned to you.</p>
+                        </div>
+                        <div class="workspace-calendar-controls">
+                            <button class="workspace-calendar-step" id="calendar-previous" type="button" aria-label="Previous month">
+                                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 18-6-6 6-6" /></svg>
+                            </button>
+                            <h3 id="calendar-month-label"></h3>
+                            <button class="workspace-calendar-step" id="calendar-next" type="button" aria-label="Next month">
+                                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 18 6-6-6-6" /></svg>
+                            </button>
+                        </div>
+                    </header>
+                    <p class="dashboard-message" id="workspace-calendar-message" role="status" aria-live="polite"></p>
+                    <div class="workspace-calendar-grid" id="workspace-calendar-grid" role="group" aria-label="Calendar dates"></div>
+                    <div class="empty-projects" id="workspace-calendar-empty" hidden>
+                        <h4>No deadlines to show</h4>
+                        <p>Assigned tasks with due dates will appear on your calendar.</p>
+                    </div>
                 </section>
             </div>
         </section>

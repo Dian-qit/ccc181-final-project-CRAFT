@@ -3,8 +3,23 @@ import { getSupabaseClient } from './supabaseClient';
 export const fetchProjectTasks = async (projectId) => {
     const { data, error } = await getSupabaseClient()
         .from('tasks')
-        .select('id,project_id,created_by,title,description,due_date,status,created_at,updated_at,task_assignees(user_id,profiles(full_name)),task_submissions(id,submitted_by,status,submitted_at,reviewed_by,reviewed_at,profiles!task_submissions_submitted_by_fkey(full_name),reviewer:profiles!task_submissions_reviewed_by_fkey(full_name),task_submission_files(id,file_name,storage_path,content_type,file_size,uploaded_at))')
+        .select('id,project_id,created_by,title,description,due_date,status,created_at,updated_at,task_assignees(user_id,profiles(full_name)),task_submissions(id,submitted_by,status,submitted_at,reviewed_by,reviewed_at,profiles!task_submissions_submitted_by_fkey(full_name),reviewer:profiles!task_submissions_reviewed_by_fkey(full_name),task_submission_files(id,file_name,storage_path,content_type,file_size,uploaded_at),task_submission_links(id,title,url,created_at))')
         .eq('project_id', projectId)
+        .order('created_at', { ascending: false });
+
+    if (error) {
+        throw error;
+    }
+
+    return data ?? [];
+};
+
+export const fetchWorkspaceTasks = async (userId) => {
+    const { data, error } = await getSupabaseClient()
+        .from('tasks')
+        .select('id,project_id,title,description,due_date,status,project:projects(name,course_code),task_assignees!inner(user_id)')
+        .eq('task_assignees.user_id', userId)
+        .order('due_date', { ascending: true, nullsFirst: false })
         .order('created_at', { ascending: false });
 
     if (error) {

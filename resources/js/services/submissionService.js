@@ -50,11 +50,52 @@ const getContentType = (file) => {
     return contentType;
 };
 
-export const submitTaskFiles = async (taskId, submitterId, selectedFiles) => {
-    const files = Array.from(selectedFiles);
+const normalizeSubmissionLink = (linkTitle, linkUrl) => {
+    const rawUrl = linkUrl.trim();
 
-    if (files.length === 0 || files.length > maximumFilesPerSubmission) {
-        throw new Error(`Choose between 1 and ${maximumFilesPerSubmission} files per submission.`);
+    if (!rawUrl) {
+        return null;
+    }
+
+    let url;
+
+    try {
+        url = new URL(rawUrl);
+    } catch {
+        throw new Error('Enter a valid link beginning with https:// or http://.');
+    }
+
+    if (!['http:', 'https:'].includes(url.protocol) || !url.hostname || url.username || url.password) {
+        throw new Error('Enter a valid public web link beginning with https:// or http://.');
+    }
+
+    if (url.href.length > 2048) {
+        throw new Error('Links cannot be longer than 2048 characters.');
+    }
+
+    const title = linkTitle.trim() || url.hostname;
+
+    if (title.length > 160) {
+        throw new Error('Link titles cannot be longer than 160 characters.');
+    }
+
+    return {
+        title,
+        url: url.href,
+    };
+};
+
+export const submitTaskFiles = async (taskId, submitterId, selectedFiles, linkTitle = '', linkUrl = '') => {
+    const files = Array.from(selectedFiles);
+    const link = normalizeSubmissionLink(linkTitle, linkUrl);
+
+    if (files.length + Number(Boolean(link)) === 0) {
+        throw new Error('Attach at least one file or add a link.');
+    }
+
+    if (files.length > maximumFilesPerSubmission
+        || files.length + Number(Boolean(link)) > maximumFilesPerSubmission) {
+        throw new Error(`A submission can contain up to ${maximumFilesPerSubmission} files and links combined.`);
     }
 
     const totalSize = files.reduce((size, file) => size + file.size, 0);
@@ -102,11 +143,18 @@ export const submitTaskFiles = async (taskId, submitterId, selectedFiles) => {
             });
         }
 
-        const { error } = await supabase.rpc('create_task_submission', {
-            input_submission_id: submissionId,
-            input_task_id: taskId,
-            input_files: fileMetadata,
-        });
+        const { error } = link
+            ? await supabase.rpc('create_task_submission_with_links', {
+                input_submission_id: submissionId,
+                input_task_id: taskId,
+                input_files: fileMetadata,
+                input_links: [link],
+            })
+            : await supabase.rpc('create_task_submission', {
+                input_submission_id: submissionId,
+                input_task_id: taskId,
+                input_files: fileMetadata,
+            });
 
         if (error) {
             throw error;
