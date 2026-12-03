@@ -27,36 +27,25 @@
 
         <section class="form-panel" aria-label="CRAFT account and project workspace">
             <div class="form-wrap" id="auth-panel">
-                <div class="mobile-brand">
-                    <span class="brand-mark" aria-hidden="true">c</span>
-                    <span>CRAFT</span>
-                </div>
-                <p class="eyebrow form-eyebrow">Your team’s next chapter</p>
                 <h2>Welcome to CRAFT</h2>
-                <p class="form-subtitle">Sign in securely with your Google account to continue.</p>
+                <p class="login-tagline">Projects, tasks, and deadlines in one place.</p>
 
                 <button class="google-button" id="google-auth-button" type="button">
                     <span class="google-mark" aria-hidden="true">G</span>
                     <span id="google-button-label">Continue with Google</span>
                 </button>
                 <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
-
-                <p class="terms-copy">By continuing, you agree to use CRAFT responsibly with your team.</p>
-                <div class="form-footer">
-                    <span>Made for teams that follow through</span>
-                    <svg class="footer-spark" aria-hidden="true" viewBox="0 0 24 24">
-                        <path d="M12 3.5 14.2 9.8 20.5 12l-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.2L12 3.5Z" />
-                    </svg>
-                </div>
+                <ul class="login-features" aria-label="CRAFT features">
+                    <li>Projects</li>
+                    <li>Tasks</li>
+                    <li>Deadlines</li>
+                </ul>
             </div>
 
             <div class="dashboard-wrap" id="dashboard-panel" hidden>
                 <header class="workspace-topbar">
                     <a class="workspace-brand" href="{{ route('home') }}" aria-label="CRAFT home">CRAFT</a>
-                    <div class="workspace-user">
-                        <p class="dashboard-greeting" id="dashboard-greeting"></p>
-                        <button class="signout-button" id="sign-out-button" type="button">Log out</button>
-                    </div>
+                    <button class="signout-button" id="sign-out-button" type="button">Log out</button>
                 </header>
 
                 <div class="workspace-shell">
@@ -78,7 +67,6 @@
                 <div id="project-overview">
                 <header class="dashboard-header project-overview-header">
                     <div class="dashboard-title">
-                        <p class="eyebrow form-eyebrow">Student project workspace</p>
                         <h2 id="dashboard-title">My projects</h2>
                         <span class="project-count" id="project-count"></span>
                     </div>
@@ -177,7 +165,6 @@
                     </button>
                     <header class="project-detail-header">
                         <div>
-                            <p class="eyebrow form-eyebrow">Project workspace</p>
                             <h2 id="selected-project-title"></h2>
                             <p class="project-detail-subtitle" id="selected-project-subtitle"></p>
                         </div>
@@ -219,7 +206,6 @@
                     <section id="project-tasks-view" role="tabpanel" aria-labelledby="project-tasks-tab">
                     <div class="task-toolbar">
                         <div class="projects-heading">
-                            <h3 id="task-section-title">Tasks</h3>
                             <span class="project-count" id="task-count"></span>
                         </div>
                         <div class="task-toolbar-controls">
@@ -347,7 +333,6 @@
                                     <span class="manage-role-badge">Leader</span>
                                 </header>
                                 <dl class="manage-project-details">
-                                    <div><dt>Project</dt><dd id="manage-project-name"></dd></div>
                                     <div><dt>Course code</dt><dd id="manage-project-course"></dd></div>
                                     <div><dt>Final deadline</dt><dd id="manage-project-deadline"></dd></div>
                                     <div><dt>Invite code</dt><dd><code id="manage-project-invite"></code></dd></div>
@@ -365,7 +350,6 @@
                                 </header>
                                 <ul class="manage-members-list" id="manage-members-list"></ul>
                                 <div class="manage-invite-row">
-                                    <p>Invite teammates using the project code.</p>
                                     <button class="invite-button" id="manage-invite-button" type="button">Invite members</button>
                                 </div>
                             </section>
@@ -442,7 +426,7 @@
 
                     <section class="activity-section" id="project-activity-view" role="tabpanel" aria-labelledby="project-activity-tab" hidden>
                         <div class="projects-heading">
-                            <h3 id="activity-section-title">Project activity</h3>
+                            <h3 id="activity-section-title">Activity</h3>
                             <span class="project-count" id="activity-count"></span>
                         </div>
                         <p class="activity-message" id="activity-message" role="status" aria-live="polite">No activity yet.</p>
@@ -454,24 +438,19 @@
                 <section class="workspace-personal-view" id="workspace-tasks-view" aria-labelledby="workspace-tasks-title" hidden>
                     <header class="workspace-view-header">
                         <div>
-                            <p class="eyebrow form-eyebrow">Across your projects</p>
                             <h2 id="workspace-tasks-title">My tasks</h2>
-                            <p class="workspace-view-description">Tasks assigned to you, in one place.</p>
                         </div>
                     </header>
                     <p class="dashboard-message" id="workspace-tasks-message" role="status" aria-live="polite"></p>
                     <div class="workspace-task-list" id="workspace-task-list"></div>
                     <div class="empty-projects" id="workspace-tasks-empty" hidden>
                         <h4>No assigned tasks yet</h4>
-                        <p>Tasks assigned to you across your projects will appear here.</p>
                     </div>
                 </section>
                 <section class="workspace-personal-view" id="workspace-calendar-view" aria-labelledby="workspace-calendar-title" hidden>
                     <header class="workspace-view-header workspace-calendar-header">
                         <div>
-                            <p class="eyebrow form-eyebrow">Your deadlines</p>
                             <h2 id="workspace-calendar-title">Calendar</h2>
-                            <p class="workspace-view-description">Due dates for tasks assigned to you.</p>
                         </div>
                         <div class="workspace-calendar-controls">
                             <button class="workspace-calendar-step" id="calendar-previous" type="button" aria-label="Previous month">
@@ -487,7 +466,6 @@
                     <div class="workspace-calendar-grid" id="workspace-calendar-grid" role="group" aria-label="Calendar dates"></div>
                     <div class="empty-projects" id="workspace-calendar-empty" hidden>
                         <h4>No deadlines to show</h4>
-                        <p>Assigned tasks with due dates will appear on your calendar.</p>
                     </div>
                 </section>
             </div>

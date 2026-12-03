@@ -20,8 +20,8 @@
     --workspace-border: #d7e3eb;
     --workspace-border-strong: #c1d3e0;
     --workspace-text: #293b4b;
-    --workspace-text-secondary: #506474;
-    --workspace-muted: #748594;
+    --workspace-text-secondary: #3e5568;
+    --workspace-muted: #536a7b;
     --workspace-accent: #6284a3;
     --workspace-accent-strong: #6f91ae;
     --workspace-accent-hover: #5e819f;
@@ -41,7 +41,7 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-optical-sizing: auto;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 400;
 }
 
@@ -81,33 +81,6 @@ button {
     background: transparent;
 }
 
-.mobile-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 11px;
-    width: fit-content;
-    color: inherit;
-    font-size: 17px;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-decoration: none;
-}
-
-.brand-mark {
-    display: grid;
-    width: 34px;
-    height: 34px;
-    place-items: center;
-    border-radius: 11px;
-    color: #253a30;
-    background: #dce5cf;
-    font-family: Georgia, serif;
-    font-size: 24px;
-    font-weight: 700;
-    letter-spacing: -0.08em;
-    line-height: 1;
-}
-
 .eyebrow {
     margin: 0 0 17px;
     color: #aeca9e;
@@ -140,10 +113,6 @@ button {
     width: min(100%, 760px);
 }
 
-.dashboard-mobile-brand {
-    margin-bottom: 30px;
-}
-
 .dashboard-header {
     display: flex;
     align-items: flex-start;
@@ -160,12 +129,6 @@ button {
     font-weight: 400;
     letter-spacing: -0.045em;
     line-height: 1.15;
-}
-
-.dashboard-greeting {
-    margin: 8px 0 0;
-    color: #7c827b;
-    font-size: 12px;
 }
 
 .signout-button,
@@ -782,11 +745,10 @@ button {
     border-top: 1px solid #eef0ec;
 }
 
-.submission-panel summary {
+.submission-panel-heading {
     color: #526b4c;
     font-size: 10px;
     font-weight: 600;
-    cursor: pointer;
 }
 
 .submission-file-input {
@@ -826,7 +788,6 @@ button {
 }
 
 .submission-upload-button:disabled,
-.submission-review-select:disabled,
 .submission-download-button:disabled {
     cursor: wait;
     opacity: 0.6;
@@ -929,19 +890,6 @@ button {
     cursor: pointer;
 }
 
-.submission-review-select {
-    max-width: 100%;
-    min-height: 29px;
-    margin-top: 8px;
-    padding: 0 7px;
-    border: 1px solid #e1e5de;
-    border-radius: 6px;
-    color: #596156;
-    background: #fff;
-    font: inherit;
-    font-size: 9px;
-}
-
 .task-card-actions {
     display: flex;
     gap: 6px;
@@ -971,17 +919,6 @@ button {
     opacity: 0.6;
 }
 
-.mobile-brand {
-    margin-bottom: 40px;
-    color: #253a30;
-}
-
-.form-eyebrow {
-    margin-bottom: 12px;
-    color: #738768;
-    font-size: 10px;
-}
-
 .form-wrap h2 {
     margin: 0;
     color: #242a24;
@@ -990,13 +927,6 @@ button {
     font-weight: 400;
     letter-spacing: -0.045em;
     line-height: 1.15;
-}
-
-.form-subtitle {
-    margin: 10px 0 26px;
-    color: #7c827b;
-    font-size: 13px;
-    line-height: 1.6;
 }
 
 .google-button {
@@ -1120,35 +1050,6 @@ button {
 .button-arrow:where(svg) {
     width: 17px;
     height: 17px;
-    fill: none;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 1.5;
-}
-
-.terms-copy {
-    margin: 17px 0 0;
-    color: #959a92;
-    font-size: 10px;
-    line-height: 1.6;
-    text-align: center;
-}
-
-.form-footer {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    margin-top: 37px;
-    color: #a0a59d;
-    font-size: 10px;
-}
-
-.footer-spark {
-    width: 14px;
-    height: 14px;
-    color: #859b79;
     fill: none;
     stroke: currentColor;
     stroke-linecap: round;
@@ -1311,22 +1212,12 @@ button {
     width: 100%;
 }
 
-.form-panel .mobile-brand {
-    display: none;
-}
-
-.form-eyebrow {
-    color: #79bba6;
-}
-
 .form-wrap h2,
 .dashboard-header h2,
 .project-detail-header h2 {
     color: #f0f2ec;
 }
 
-.form-subtitle,
-.dashboard-greeting,
 .project-detail-subtitle {
     color: #9eada7;
 }
@@ -1351,7 +1242,6 @@ button {
 .text-button,
 .task-card-actions button,
 .task-toolbar-controls select,
-.submission-review-select,
 .submission-file-input::file-selector-button,
 .field-group input,
 .field-group textarea,
@@ -1412,8 +1302,6 @@ button {
     color: #f28a78;
 }
 
-.terms-copy,
-.form-footer,
 .project-count,
 .project-course,
 .project-meta,
@@ -1471,7 +1359,7 @@ button {
 
 .open-project-button,
 .back-button,
-.submission-panel summary,
+.submission-panel-heading,
 .submission-download-button {
     color: #82c7af;
 }
@@ -1956,18 +1844,6 @@ button {
     text-decoration: none;
 }
 
-.workspace-user {
-    display: flex;
-    align-items: center;
-    gap: 13px;
-}
-
-.workspace-user .dashboard-greeting {
-    margin: 0;
-    color: #b9c7c0;
-    font-size: 11px;
-}
-
 .workspace-active .dashboard-header h2 {
     font-size: clamp(30px, 3.2vw, 40px);
 }
@@ -2079,12 +1955,6 @@ button {
         padding: 30px 24px;
     }
 
-    .form-panel .mobile-brand {
-        display: inline-flex;
-        margin-bottom: 36px;
-        color: #e8efeb;
-    }
-
     .workspace-active .dashboard-header,
     .workspace-active .projects-section,
     .workspace-active #project-overview,
@@ -2097,17 +1967,6 @@ button {
     .workspace-active .project-form-card,
     .workspace-active .dashboard-message {
         width: calc(100% - 36px);
-    }
-
-    .workspace-user {
-        gap: 8px;
-    }
-
-    .workspace-user .dashboard-greeting {
-        max-width: 120px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
 }
@@ -2126,10 +1985,6 @@ button {
 
     .workspace-brand {
         font-size: 21px;
-    }
-
-    .workspace-user .dashboard-greeting {
-        display: none;
     }
 
     .workspace-active .dashboard-header {
@@ -2871,7 +2726,9 @@ button {
 .task-details-dialog .task-card {
     padding: 0;
     border: 0;
+    border-radius: 0;
     background: transparent;
+    box-shadow: none;
 }
 
 .task-details-dialog .task-card-title {
@@ -3310,11 +3167,6 @@ button {
     width: min(100%, 420px);
 }
 
-.form-panel .mobile-brand {
-    display: inline-flex;
-    margin-bottom: 30px;
-}
-
 .form-wrap h2,
 .dashboard-header h2,
 .project-detail-header h2,
@@ -3331,12 +3183,6 @@ button {
     color: var(--workspace-text);
 }
 
-.form-eyebrow {
-    color: var(--workspace-accent);
-}
-
-.form-subtitle,
-.dashboard-greeting,
 .project-detail-subtitle,
 .project-count,
 .project-course,
@@ -3374,10 +3220,6 @@ button {
 
 .workspace-brand {
     color: #38536b;
-}
-
-.workspace-user .dashboard-greeting {
-    color: var(--workspace-muted);
 }
 
 .project-role,
@@ -3504,7 +3346,7 @@ button {
     border-color: var(--workspace-border);
 }
 
-.submission-panel summary,
+.submission-panel-heading,
 .submission-download-button {
     color: var(--workspace-accent);
 }
@@ -3532,7 +3374,6 @@ button {
 .task-card-actions button,
 .task-table-action,
 .task-toolbar-controls select,
-.submission-review-select,
 .submission-file-input::file-selector-button,
 .field-group input,
 .field-group textarea,
@@ -3857,11 +3698,6 @@ dialog::backdrop {
     z-index: 25;
 }
 
-.terms-copy,
-.form-footer {
-    color: #8a9aa6;
-}
-
 @media (max-width: 700px) {
     .form-panel,
     .form-panel:has(#auth-panel:not([hidden])) {
@@ -3972,16 +3808,6 @@ dialog::backdrop {
     font-weight: 400;
 }
 
-.workspace-view-header .eyebrow {
-    margin-bottom: 10px;
-}
-
-.workspace-view-description {
-    margin: 8px 0 0;
-    color: var(--workspace-muted);
-    font-size: 14px;
-}
-
 .workspace-personal-view > .dashboard-message {
     margin: 0 0 16px;
 }
@@ -4015,7 +3841,7 @@ dialog::backdrop {
 .workspace-task-title {
     overflow: hidden;
     font-size: 14px;
-    font-weight: 650;
+    font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -4055,7 +3881,7 @@ dialog::backdrop {
     margin: 0;
     color: var(--workspace-text);
     font-size: 15px;
-    font-weight: 650;
+    font-weight: 600;
     text-align: center;
 }
 
@@ -4091,7 +3917,7 @@ dialog::backdrop {
     border-bottom: 1px solid var(--workspace-border);
     color: var(--workspace-muted);
     font-size: 11px;
-    font-weight: 650;
+    font-weight: 600;
     text-align: center;
 }
 
@@ -4158,7 +3984,7 @@ dialog::backdrop {
 
 .workspace-calendar-task-title {
     font-size: 10px;
-    font-weight: 650;
+    font-weight: 600;
 }
 
 .workspace-calendar-task-project {
@@ -4369,5 +4195,643 @@ dialog::backdrop {
 
     .project-tabs.project-sidebar .project-tab.is-active {
         border-bottom-color: var(--workspace-accent);
+    }
+}
+
+.form-wrap h2,
+.workspace-active .dashboard-header h2,
+.workspace-active .project-detail-header h2,
+.workspace-active .workspace-view-header h2,
+.workspace-brand,
+.project-form-card h3,
+.projects-heading h3,
+.manage-panel-header h3,
+.empty-projects h4,
+.project-card-title,
+.task-card-title,
+.task-board-heading h4 {
+    font-family: var(--font-sans);
+}
+
+.form-wrap h2 {
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+}
+
+.workspace-active .dashboard-header h2,
+.workspace-active .workspace-view-header h2 {
+    font-size: clamp(32px, 3.4vw, 44px);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+}
+
+.workspace-active .project-detail-header h2 {
+    font-size: clamp(32px, 3.4vw, 44px);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+}
+
+.workspace-brand {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+}
+
+.workspace-active .project-detail-subtitle {
+    margin-top: 9px;
+    color: var(--workspace-text-secondary);
+    font-size: 14px;
+}
+
+.workspace-active .project-count {
+    color: var(--workspace-text-secondary);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.workspace-active .task-toolbar .project-count {
+    font-size: 16px;
+}
+
+.workspace-active .workspace-nav-label,
+.workspace-active .project-tabs.project-sidebar .project-tab {
+    font-size: 14px;
+}
+
+.workspace-active .task-board-heading h4 {
+    color: var(--workspace-text);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.workspace-active .task-board-heading span {
+    color: var(--workspace-text-secondary);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.workspace-active .task-card-title {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.workspace-active .task-card-description {
+    color: var(--workspace-text-secondary);
+    font-size: 14px;
+}
+
+.workspace-active .task-card-meta,
+.workspace-active .task-card-assignees {
+    color: var(--workspace-text-secondary);
+    font-size: 13px;
+}
+
+.workspace-active .task-status {
+    font-size: 12px;
+}
+
+.workspace-active .manage-panel {
+    padding: 22px;
+}
+
+.workspace-active .manage-panel-header h3 {
+    color: var(--workspace-text);
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.workspace-active .manage-project-details {
+    gap: 16px;
+}
+
+.workspace-active .manage-project-details dt {
+    color: var(--workspace-text-secondary);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.workspace-active .manage-project-details dd {
+    color: var(--workspace-text);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.workspace-active .manage-project-details code {
+    color: var(--workspace-accent-hover);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.workspace-active .manage-role-badge,
+.workspace-active .manage-member-role {
+    border-color: var(--workspace-border-strong);
+    color: #3c674e;
+    background: var(--workspace-success-soft);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.workspace-active .manage-member-role.is-leader {
+    border-color: #aacbb4;
+    color: #315d43;
+}
+
+.workspace-active .manage-member-name {
+    color: var(--workspace-text);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.workspace-active .manage-remove-member,
+.workspace-active .manage-project-actions .task-table-action {
+    min-height: 34px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.workspace-active .manage-members-empty,
+.workspace-active .manage-tasks-empty {
+    color: var(--workspace-text-secondary) !important;
+    font-size: 14px;
+}
+
+.workspace-active .manage-tasks-panel > .manage-panel-header {
+    padding: 20px 22px;
+}
+
+.workspace-active .tasks-table th {
+    color: var(--workspace-text-secondary);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.workspace-active .tasks-table td {
+    color: var(--workspace-text);
+    font-size: 14px;
+}
+
+.workspace-active .signout-button {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+@media (max-width: 760px) {
+    .workspace-active .manage-panel {
+        padding: 18px;
+    }
+
+    .workspace-active .manage-tasks-panel {
+        padding: 0;
+    }
+
+    .workspace-active .manage-tasks-panel > .manage-panel-header {
+        padding: 18px;
+    }
+}
+
+.auth-layout:has(#auth-panel:not([hidden])) {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at 18% 18%, rgb(208 226 240 / 72%), transparent 34%),
+        radial-gradient(ellipse at 84% 78%, rgb(220 232 240 / 74%), transparent 38%),
+        var(--workspace-canvas);
+}
+
+.auth-layout:has(#auth-panel:not([hidden]))::before,
+.auth-layout:has(#auth-panel:not([hidden]))::after {
+    position: absolute;
+    z-index: -1;
+    border: 1px solid rgb(112 144 168 / 16%);
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+}
+
+.auth-layout:has(#auth-panel:not([hidden]))::before {
+    top: 10%;
+    right: -9rem;
+    width: min(42vw, 34rem);
+    aspect-ratio: 1;
+    box-shadow:
+        0 0 0 2.5rem rgb(112 144 168 / 5%),
+        0 0 0 5.5rem rgb(112 144 168 / 4%);
+}
+
+.auth-layout:has(#auth-panel:not([hidden]))::after {
+    bottom: 8%;
+    left: -5rem;
+    width: min(24vw, 18rem);
+    aspect-ratio: 1;
+    background: rgb(255 255 255 / 28%);
+    box-shadow: 0 0 0 2rem rgb(112 144 168 / 4%);
+}
+
+#auth-panel h2 {
+    color: var(--workspace-text);
+    font-family: var(--font-sans);
+    font-size: clamp(36px, 5vw, 44px);
+    font-weight: 700;
+    letter-spacing: -0.045em;
+}
+
+.login-tagline {
+    margin: 12px 0 26px;
+    color: var(--workspace-text-secondary);
+    font-size: 16px;
+    line-height: 1.55;
+}
+
+#auth-panel .google-button {
+    min-height: 54px;
+    border-color: var(--workspace-border-strong);
+    border-radius: 12px;
+    color: var(--workspace-text);
+    background: rgb(255 255 255 / 86%);
+    font-size: 15px;
+    box-shadow: 0 8px 24px rgb(61 84 102 / 8%);
+}
+
+#auth-panel .google-button:hover {
+    border-color: var(--workspace-accent);
+    background: #fff;
+    box-shadow: 0 10px 28px rgb(61 84 102 / 12%);
+}
+
+.login-features {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 30px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.login-features li {
+    display: inline-flex;
+    min-height: 38px;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border: 1px solid rgb(146 170 188 / 38%);
+    border-radius: 999px;
+    color: var(--workspace-text-secondary);
+    background: rgb(255 255 255 / 54%);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.login-features li::before {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--workspace-accent);
+    content: "";
+}
+
+.task-form-dialog {
+    width: min(760px, calc(100vw - 32px));
+    max-height: calc(100dvh - 40px);
+}
+
+.task-form-dialog-content,
+.task-details-dialog-content {
+    padding: clamp(26px, 4vw, 40px);
+}
+
+.task-form-dialog .task-form-card h3 {
+    padding-right: 42px;
+    color: var(--workspace-text);
+    font-family: var(--font-sans);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+}
+
+.task-form-dialog .project-field-grid {
+    gap: 20px;
+}
+
+.task-form-dialog .project-field-grid,
+.task-form-dialog .field-group {
+    margin-bottom: 20px;
+}
+
+.task-form-dialog .field-group label,
+.task-form-dialog .assignee-fieldset legend {
+    margin-bottom: 9px;
+    color: var(--workspace-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.task-form-dialog .field-group input,
+.task-form-dialog .field-group select,
+.task-form-dialog .field-group textarea {
+    min-height: 52px;
+    padding: 12px 14px;
+    border-color: var(--workspace-border-strong);
+    border-radius: 10px;
+    color: var(--workspace-text);
+    background: var(--workspace-surface);
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.task-form-dialog .field-group textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+.task-form-dialog .assignee-fieldset {
+    margin-bottom: 22px;
+    padding: 16px;
+}
+
+.task-form-dialog .assignee-options {
+    gap: 10px;
+}
+
+.task-form-dialog .assignee-option {
+    min-height: 44px;
+    padding: 0 13px;
+    border-radius: 9px;
+    font-size: 14px;
+}
+
+.task-form-dialog .assignee-option input {
+    width: 16px;
+    height: 16px;
+}
+
+.task-form-dialog .project-form-actions {
+    gap: 12px;
+    margin-top: 26px;
+}
+
+.task-form-dialog .project-form-actions .submit-button,
+.task-form-dialog .project-form-actions .text-button {
+    min-height: 50px;
+    font-size: 14px;
+}
+
+.task-details-dialog {
+    width: min(900px, calc(100vw - 32px));
+    max-height: calc(100dvh - 40px);
+}
+
+.task-details-dialog .task-card-header {
+    padding-right: 52px;
+    gap: 14px;
+}
+
+.task-details-dialog .task-card-title {
+    color: var(--workspace-text);
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.task-details-dialog .task-status {
+    padding: 6px 10px;
+    font-size: 12px;
+}
+
+.task-details-dialog .task-card-description {
+    margin-top: 18px;
+    color: var(--workspace-text-secondary);
+    font-size: 16px;
+    line-height: 1.7;
+}
+
+.task-details-dialog .task-card-meta,
+.task-details-dialog .task-card-assignees {
+    margin-top: 14px;
+    color: var(--workspace-text-secondary);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.task-details-dialog .submission-panel {
+    margin-top: 26px;
+    padding-top: 22px;
+}
+
+.task-details-dialog .submission-panel-heading {
+    margin: 0;
+    color: var(--workspace-text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.task-details-dialog .submission-upload-form {
+    gap: 18px;
+    margin-top: 16px;
+    padding: 18px 0 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.task-details-dialog .submission-attachment-label {
+    gap: 9px;
+    color: var(--workspace-text);
+    font-size: 14px;
+}
+
+.task-details-dialog .submission-link-fields {
+    gap: 12px;
+}
+
+.task-details-dialog .submission-link-title,
+.task-details-dialog .submission-link-url {
+    min-height: 48px;
+    padding: 0 13px;
+    border-radius: 9px;
+    font-size: 14px;
+}
+
+.task-details-dialog .submission-upload-form .submission-file-input {
+    min-height: 44px;
+    font-size: 13px;
+}
+
+.task-details-dialog .submission-upload-form .submission-upload-button {
+    min-height: 44px;
+    padding: 0 18px;
+    font-size: 14px;
+}
+
+.task-details-dialog .submission-upload-form .submission-upload-hint {
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.task-details-dialog .submission-list {
+    gap: 14px;
+    margin-top: 16px;
+}
+
+.task-details-dialog .submission-entry {
+    padding: 18px 0;
+    border: 0;
+    border-top: 1px solid var(--workspace-border);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.task-details-dialog .submission-submitter {
+    color: var(--workspace-text);
+    font-size: 14px;
+}
+
+.task-details-dialog .submission-status {
+    padding: 5px 9px;
+    font-size: 11px;
+}
+
+.task-details-dialog .submission-timestamp,
+.task-details-dialog .submission-reviewer {
+    margin-top: 8px;
+    color: var(--workspace-text-secondary);
+    font-size: 12px;
+}
+
+.task-details-dialog .submission-files {
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.task-details-dialog .submission-download-button,
+.task-details-dialog .submission-external-link,
+.task-details-dialog .submission-invalid-link {
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.task-details-dialog .submission-review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.task-details-dialog .submission-review-action {
+    min-height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--workspace-border-strong);
+    border-radius: 9px;
+    color: var(--workspace-text-secondary);
+    background: var(--workspace-surface);
+    font-size: 13px;
+    font-weight: 600;
+    transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+}
+
+.task-details-dialog .submission-review-action:hover:not(:disabled),
+.task-details-dialog .submission-review-action[aria-pressed="true"] {
+    border-color: var(--workspace-accent);
+    color: var(--workspace-accent-hover);
+    background: var(--workspace-accent-soft);
+}
+
+.task-details-dialog .submission-review-action:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.workspace-active .activity-section {
+    margin-top: 28px;
+    padding: 24px;
+    border: 1px solid var(--workspace-border);
+    border-radius: 16px;
+    background: var(--workspace-surface);
+}
+
+.activity-list {
+    gap: 14px;
+}
+
+.activity-item {
+    padding: 16px 18px;
+    border: 1px solid var(--workspace-border);
+    border-left: 3px solid var(--workspace-accent);
+    border-radius: 12px;
+    background: var(--workspace-surface-raised);
+}
+
+.activity-description {
+    color: var(--workspace-text);
+    font-size: 15px;
+    line-height: 1.65;
+}
+
+.activity-timestamp {
+    margin-top: 8px;
+    color: var(--workspace-text-secondary);
+    font-size: 13px;
+}
+
+.activity-message {
+    color: var(--workspace-text-secondary);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+@media (max-width: 520px) {
+    .login-tagline {
+        margin-bottom: 22px;
+        font-size: 15px;
+    }
+
+    .login-features {
+        gap: 8px;
+        margin-top: 24px;
+    }
+
+    .login-features li {
+        min-height: 36px;
+        padding: 0 10px;
+        font-size: 12px;
+    }
+
+    .task-form-dialog-content,
+    .task-details-dialog-content {
+        padding: 24px 20px;
+    }
+
+    .task-form-dialog .project-field-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+
+    .task-form-dialog .task-form-card h3 {
+        font-size: 25px;
+    }
+
+    .task-details-dialog .task-card-header {
+        flex-wrap: wrap;
+        padding-right: 42px;
+    }
+
+    .task-details-dialog .task-card-title {
+        font-size: 22px;
+    }
+
+    .task-details-dialog .submission-upload-form {
+        padding: 18px 0 0;
+    }
+
+    .workspace-active .activity-section {
+        padding: 18px;
+    }
+
+    .activity-item {
+        padding: 14px;
     }
 }

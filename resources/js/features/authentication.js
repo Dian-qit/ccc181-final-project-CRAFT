@@ -11,7 +11,6 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
     const googleButton = document.querySelector('#google-auth-button');
     const googleButtonLabel = document.querySelector('#google-button-label');
     const formMessage = document.querySelector('#form-message');
-    const dashboardGreeting = document.querySelector('#dashboard-greeting');
     const dashboardMessage = document.querySelector('#dashboard-message');
     const signOutButton = document.querySelector('#sign-out-button');
 
@@ -25,14 +24,11 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
         dashboardMessage.classList.toggle('is-error', isError);
     };
 
-    const showDashboard = (user) => {
+    const showDashboard = () => {
         authPanel.hidden = true;
         authIntro.hidden = true;
         dashboardPanel.hidden = false;
         document.body.classList.add('workspace-active');
-        dashboardGreeting.textContent = user.user_metadata?.full_name
-            ? `Welcome, ${user.user_metadata.full_name}`
-            : `Signed in as ${user.email ?? 'your account'}`;
     };
 
     googleButton.addEventListener('click', async () => {
@@ -92,7 +88,7 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
             }
 
             if (data.session) {
-                showDashboard(data.session.user);
+                showDashboard();
                 await onAuthenticated(data.session.user);
             }
         } catch (error) {

@@ -75,7 +75,6 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
     const projectTasksTab = document.querySelector('#project-tasks-tab');
     const projectActivityTab = document.querySelector('#project-activity-tab');
     const projectManageTab = document.querySelector('#project-manage-tab');
-    const manageProjectName = document.querySelector('#manage-project-name');
     const manageProjectCourse = document.querySelector('#manage-project-course');
     const manageProjectDeadline = document.querySelector('#manage-project-deadline');
     const manageProjectInvite = document.querySelector('#manage-project-invite');
@@ -198,7 +197,6 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
             return;
         }
 
-        manageProjectName.textContent = selectedProject.name;
         manageProjectCourse.textContent = selectedProject.course_code || 'Not set';
         manageProjectDeadline.textContent = selectedProject.final_deadline
             ? formatDeadline(selectedProject.final_deadline)
@@ -412,15 +410,15 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
         }
     };
 
-    const setSubmissionReviewStatus = async (submission, statusControl) => {
-        const previousStatus = submission.status;
-        const nextStatus = statusControl.value;
-
+    const setSubmissionReviewStatus = async (submission, nextStatus, reviewActions) => {
         if (!nextStatus) {
             return;
         }
 
-        statusControl.disabled = true;
+        const actionButtons = reviewActions.querySelectorAll('button');
+        actionButtons.forEach((button) => {
+            button.disabled = true;
+        });
         setTaskMessage('');
 
         try {
@@ -435,13 +433,14 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
             }
             await loadActivity();
         } catch (error) {
-            statusControl.value = previousStatus === 'submitted' ? '' : previousStatus;
             setTaskMessage(
                 error instanceof Error ? error.message : 'We could not update the review status. Please try again.',
                 true,
             );
         } finally {
-            statusControl.disabled = false;
+            actionButtons.forEach((button) => {
+                button.disabled = false;
+            });
         }
     };
 
@@ -546,31 +545,29 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
         }
 
         if (canReviewSubmission(task, submission)) {
-            const reviewStatus = document.createElement('select');
-            reviewStatus.className = 'submission-review-select';
-            reviewStatus.setAttribute('aria-label', `Review submission from ${getProfileName(submission.profiles)}`);
-
-            const placeholder = document.createElement('option');
-            placeholder.value = '';
-            placeholder.textContent = 'Set review status';
-            reviewStatus.append(placeholder);
+            const reviewActions = document.createElement('div');
+            reviewActions.className = 'submission-review-actions';
+            reviewActions.setAttribute('role', 'group');
+            reviewActions.setAttribute('aria-label', `Review submission from ${getProfileName(submission.profiles)}`);
 
             for (const [statusValue, statusLabel] of Object.entries({
                 in_review: 'In review',
-                revision_needed: 'Revision needed',
-                approved: 'Approve (good to go)',
+                revision_needed: 'Request changes',
+                approved: 'Approve',
             })) {
-                const option = document.createElement('option');
-                option.value = statusValue;
-                option.textContent = statusLabel;
-                reviewStatus.append(option);
+                const action = document.createElement('button');
+                action.type = 'button';
+                action.className = 'submission-review-action';
+                action.textContent = statusLabel;
+                action.setAttribute('aria-pressed', String(submission.status === statusValue));
+                action.setAttribute('aria-label', `${statusLabel} submission from ${getProfileName(submission.profiles)}`);
+                action.addEventListener('click', () => {
+                    void setSubmissionReviewStatus(submission, statusValue, reviewActions);
+                });
+                reviewActions.append(action);
             }
 
-            reviewStatus.value = submission.status === 'submitted' ? '' : submission.status;
-            reviewStatus.addEventListener('change', () => {
-                void setSubmissionReviewStatus(submission, reviewStatus);
-            });
-            entry.append(reviewStatus);
+            entry.append(reviewActions);
         }
 
         return entry;
@@ -579,13 +576,14 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
     const createSubmissionPanel = (task) => {
         const submissions = [...(task.task_submissions ?? [])]
             .sort((first, second) => new Date(second.submitted_at) - new Date(first.submitted_at));
-        const panel = document.createElement('details');
+        const panel = document.createElement('section');
         panel.className = 'submission-panel';
-        panel.open = true;
+        panel.setAttribute('aria-label', 'Deliverables');
 
-        const summary = document.createElement('summary');
-        summary.textContent = `Deliverables (${submissions.length} ${submissions.length === 1 ? 'submission' : 'submissions'})`;
-        panel.append(summary);
+        const heading = document.createElement('h5');
+        heading.className = 'submission-panel-heading';
+        heading.textContent = `Deliverables (${submissions.length} ${submissions.length === 1 ? 'submission' : 'submissions'})`;
+        panel.append(heading);
 
         if (canSubmitTaskFiles(task)) {
             const form = document.createElement('form');
@@ -671,8 +669,8 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
         return panel;
     };
 
-    const createTaskStatusControl = (task) => {
-        if (!canUpdateTaskStatus(task)) {
+    const createTaskStatusControl = (task, editable = true) => {
+        if (!editable || !canUpdateTaskStatus(task)) {
             const status = document.createElement('span');
             status.className = `task-status task-status-${task.status}`;
             status.textContent = taskStatusLabels[task.status] ?? task.status;
@@ -809,7 +807,7 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
             title.textContent = task.title;
         }
 
-        const status = createTaskStatusControl(task);
+        const status = createTaskStatusControl(task, interactive);
 
         header.append(title, status);
 
