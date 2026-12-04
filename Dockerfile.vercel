@@ -42,7 +42,7 @@ RUN composer install \
 COPY . .
 COPY --from=frontend /app/public/build ./public/build
 
-RUN rm -rf storage \
+RUN rm -rf storage bootstrap/cache \
     && mkdir -p /tmp/laravel-storage/app/private \
         /tmp/laravel-storage/app/public \
         /tmp/laravel-storage/framework/cache/data \
