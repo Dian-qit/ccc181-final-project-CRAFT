@@ -61,6 +61,7 @@ ENV APP_ENV=production \
     SESSION_DRIVER=cookie \
     CACHE_STORE=array \
     QUEUE_CONNECTION=sync \
+    VIEW_COMPILED_PATH=/tmp/laravel-storage/framework/views \
     APACHE_RUN_DIR=/tmp/apache2 \
     APACHE_PID_FILE=/tmp/apache2/apache2.pid \
     APACHE_LOCK_DIR=/tmp/apache2 \
@@ -68,4 +69,4 @@ ENV APP_ENV=production \
 
 EXPOSE 80
 
-CMD ["apache2-foreground"]
+CMD ["sh", "/var/www/html/docker-entrypoint.vercel.sh"]
