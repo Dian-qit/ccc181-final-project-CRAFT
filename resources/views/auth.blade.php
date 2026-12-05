@@ -86,7 +86,7 @@
                             <div class="project-field-grid">
                                 <div class="field-group">
                                     <label for="project-name">Project title</label>
-                                    <input id="project-name" name="name" type="text" maxlength="120" placeholder="e.g. CRAFT Capstone" required>
+                                    <input id="project-name" name="name" type="text" autocomplete="off" maxlength="120" placeholder="e.g. CRAFT Capstone" required>
                                 </div>
                                 <div class="field-group">
                                     <label for="course-code">Course code <span class="optional-label">Optional</span></label>
@@ -391,7 +391,7 @@
                             <form id="project-edit-form">
                                 <div class="field-group">
                                     <label for="edit-project-name">Project name</label>
-                                    <input id="edit-project-name" name="name" type="text" maxlength="120" required>
+                                    <input id="edit-project-name" name="name" type="text" autocomplete="off" maxlength="120" required>
                                 </div>
                                 <div class="field-group">
                                     <label for="edit-project-course">Course code <span class="optional-label">Optional</span></label>
