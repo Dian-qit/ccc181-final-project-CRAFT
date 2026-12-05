@@ -4,6 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#17201d">
+    <meta name="supabase-url" content="{{ config('services.supabase.url') }}">
+    <meta name="supabase-anon-key" content="{{ config('services.supabase.anon_key') }}">
     <title>CRAFT | Collaborative work, made clear</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
