@@ -4,8 +4,11 @@ let workspaceVersion = 0;
 
 export const getWorkspaceVersion = () => workspaceVersion;
 
+export const invalidateWorkspace = () => { workspaceVersion += 1; };
+
 export const apiRequest = async (path, { method = 'GET', body } = {}) => {
     try {
+        const isFormData = body instanceof FormData;
         const { data, error } = await getSupabaseClient().auth.getSession();
 
         if (error) {
@@ -21,11 +24,20 @@ export const apiRequest = async (path, { method = 'GET', body } = {}) => {
             headers: {
                 Accept: 'application/json',
                 Authorization: `Bearer ${data.session.access_token}`,
-                ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+                ...(body === undefined || isFormData ? {} : { 'Content-Type': 'application/json' }),
             },
-            ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+            ...(body === undefined ? {} : { body: isFormData ? body : JSON.stringify(body) }),
         });
-        const payload = await response.json();
+        let payload;
+        try {
+            payload = await response.json();
+        } catch {
+            const requestError = new Error(isFormData
+                ? 'The server could not process the photo upload. Please try again.'
+                : 'The server returned an unreadable response. Please try again.');
+            requestError.status = response.status;
+            throw requestError;
+        }
 
         if (!response.ok) {
             const message = Object.values(payload.errors ?? {}).flat()[0]
@@ -37,7 +49,7 @@ export const apiRequest = async (path, { method = 'GET', body } = {}) => {
         }
 
         if (!['GET', 'HEAD'].includes(method.toUpperCase())) {
-            workspaceVersion += 1;
+            invalidateWorkspace();
         }
 
         return { data: payload.data, error: null };

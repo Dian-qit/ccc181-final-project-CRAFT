@@ -55,6 +55,7 @@
                 </div>
                 <p class="auth-brand-tagline">Everyone knows what they own, and when it is due.</p>
                 <p class="auth-workspace-label"><span class="auth-workspace-badge">MSU-IIT student workspace</span></p>
+                <div id="auth-options">
                 <h2 id="login-heading">Welcome to CRAFT</h2>
                 <p class="login-tagline" id="login-tagline">Sign in to your project workspace.</p>
 
@@ -65,13 +66,61 @@
                 <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
                 <p class="auth-mode-prompt"><span id="auth-mode-prompt">New here?</span> <button id="auth-mode-toggle" type="button">Sign up</button></p>
                 <button class="auth-back" id="close-auth" type="button"><span aria-hidden="true">←</span> Back to home</button>
+                </div>
+                <section id="profile-setup-panel" aria-labelledby="profile-setup-heading" hidden>
+                    <h2 id="profile-setup-heading">Complete your profile</h2>
+                    <p class="login-tagline">Enter your first name and surname so your teammates know who you are.</p>
+                    <form id="profile-setup-form">
+                        <div class="account-name-fields">
+                            <div class="field-group"><label for="setup-first-name">First name</label><input id="setup-first-name" name="first_name" autocomplete="given-name" maxlength="80" required></div>
+                            <div class="field-group"><label for="setup-last-name">Surname</label><input id="setup-last-name" name="last_name" autocomplete="family-name" maxlength="80" required></div>
+                        </div>
+                        <p class="form-message" id="profile-setup-message" role="status" aria-live="polite"></p>
+                        <button class="profile-setup-submit" id="profile-setup-submit" type="submit">Continue to CRAFT</button>
+                    </form>
+                    <button class="auth-back" id="profile-setup-signout" type="button">Log out</button>
+                </section>
             </div>
 
             <div class="dashboard-wrap" id="dashboard-panel" hidden>
                 <header class="workspace-topbar">
                     <a class="workspace-brand" href="{{ route('home') }}" aria-label="CRAFT home"><img src="{{ asset('craft-mark.svg') }}" alt="" width="30" height="30">CRAFT</a>
-                    <button class="signout-button" id="sign-out-button" type="button">Log out</button>
+                    <details class="account-dropdown" id="account-menu">
+                        <summary class="account-trigger" id="account-menu-trigger" aria-label="Account options" aria-haspopup="menu"><span class="account-avatar" id="account-avatar" aria-hidden="true"></span><span id="account-name">Account</span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></summary>
+                        <div class="account-menu" role="menu" aria-label="Account options">
+                            <div class="account-current"><span class="account-avatar account-avatar-large" id="account-menu-avatar" aria-hidden="true"></span><div><strong id="account-menu-name"></strong><small id="account-menu-email"></small><span class="account-student-badge">MSU-IIT student</span></div></div>
+                            <button class="account-menu-item" id="view-profile-button" role="menuitem" type="button">View profile</button>
+                            <button class="account-menu-item" id="switch-account-button" role="menuitem" type="button">Switch Google account</button>
+                            <button class="account-menu-item" id="sign-out-button" role="menuitem" type="button">Log out</button>
+                            <p class="form-message" id="account-menu-message" role="status" aria-live="polite"></p>
+                        </div>
+                    </details>
                 </header>
+
+                <dialog class="profile-dialog" id="profile-dialog" aria-labelledby="profile-heading">
+                    <section class="profile-dialog-content">
+                        <header class="profile-dialog-header"><h2 id="profile-heading">Your profile</h2><button class="profile-close" id="close-profile" type="button" aria-label="Close profile">×</button></header>
+                        <div class="profile-identity"><span class="account-avatar account-avatar-xl" id="profile-avatar" aria-hidden="true"></span><div><h3 id="profile-full-name"></h3><p id="profile-email"></p><p id="profile-program"></p><span class="account-student-badge">MSU-IIT student</span></div></div>
+                        <p class="form-message" id="profile-message" role="status" aria-live="polite"></p>
+                        <dl class="profile-stats"><div><dt>Projects</dt><dd id="profile-project-count">0</dd></div><div><dt>Tasks assigned</dt><dd id="profile-task-count">0</dd></div><div><dt>Tasks completed</dt><dd id="profile-completed-count">0</dd></div><div><dt>Files submitted</dt><dd id="profile-file-count">0</dd></div></dl>
+                        <p class="profile-workspace-note">MSU-IIT student workspace</p>
+                        <button class="submit-button" id="edit-profile-button" type="button">Edit profile</button>
+                    </section>
+                </dialog>
+
+                <dialog class="profile-dialog" id="profile-edit-dialog" aria-labelledby="profile-edit-heading">
+                    <section class="profile-dialog-content">
+                        <header class="profile-dialog-header"><h2 id="profile-edit-heading">Edit profile</h2><button class="profile-close" id="close-profile-edit" type="button" aria-label="Close profile editor">×</button></header>
+                        <form id="profile-edit-form">
+                            <div class="profile-photo-editor"><span class="account-avatar account-avatar-xl" id="profile-avatar-preview" aria-hidden="true"></span><div class="field-group"><label for="profile-avatar-file">Profile photo</label><input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="profile-photo-help"><button class="text-button" id="remove-profile-photo" type="button">Remove photo</button></div></div>
+                            <p class="profile-photo-help" id="profile-photo-help">JPG, PNG, or WebP. Up to 2 MB.</p>
+                            <div class="account-name-fields"><div class="field-group"><label for="profile-first-name">First name</label><input id="profile-first-name" name="first_name" autocomplete="given-name" maxlength="80" required></div><div class="field-group"><label for="profile-last-name">Surname</label><input id="profile-last-name" name="last_name" autocomplete="family-name" maxlength="80" required></div></div>
+                            <div class="field-group"><label for="profile-college-program">College or program <span class="optional-label">Optional</span></label><input id="profile-college-program" name="program" maxlength="120" placeholder="e.g. BS Computer Science"></div>
+                            <p class="form-message" id="profile-edit-message" role="status" aria-live="polite"></p>
+                            <div class="profile-edit-actions"><button class="submit-button" id="save-profile-button" type="submit">Save changes</button><button class="text-button" id="cancel-profile-edit" type="button">Cancel</button></div>
+                        </form>
+                    </section>
+                </dialog>
 
                 <div class="workspace-shell">
                     <nav class="workspace-nav" aria-label="Workspace navigation">

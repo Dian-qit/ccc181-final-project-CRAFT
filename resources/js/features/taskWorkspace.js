@@ -42,7 +42,7 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
         }
     };
 
-    const loadTasks = async () => {
+    const loadTasks = async ({ preserveDrafts = false } = {}) => {
         if (!state.selectedProject) {
             return false;
         }
@@ -69,7 +69,7 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
             }
 
             state.projectTasks = tasks;
-            actions.renderTasks();
+            actions.renderTasks({ preserveDrafts });
             actions.setTaskMessage('');
             return true;
         } catch (error) {
@@ -258,6 +258,41 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
             state.currentUser = user;
         },
         openProject: actions.openProject,
+        reconcileProjects(projects) {
+            if (!state.selectedProject) {
+                return;
+            }
+
+            const project = projects.find(({ id }) => id === state.selectedProject.id);
+            if (!project) {
+                projectDataCache.clear();
+                actions.closeProject();
+                return;
+            }
+
+            state.selectedProject = project;
+            elements.selectedProjectTitle.textContent = project.name;
+            elements.selectedProjectSubtitle.textContent = [
+                project.course_code || 'Group project', formatDeadline(project.final_deadline),
+            ].join(' · ');
+            elements.selectedProjectInvite.textContent = formatInviteCode(project.invite_code);
+            elements.projectManageTab.hidden = !actions.isProjectLeader();
+            actions.renderManageProject();
+            if (!elements.taskFormDialog.open) {
+                actions.populateAssigneeOptions(project);
+            }
+        },
+        async refresh() {
+            if (!state.selectedProject) {
+                return true;
+            }
+
+            const refreshes = [actions.loadTasks({ preserveDrafts: true })];
+            if (state.selectedProject && !elements.projectActivityView.hidden) {
+                refreshes.push(actions.loadActivity());
+            }
+            return !(await Promise.all(refreshes)).includes(false);
+        },
         openTask(taskId) {
             const task = state.projectTasks.find((projectTask) => projectTask.id === taskId);
 

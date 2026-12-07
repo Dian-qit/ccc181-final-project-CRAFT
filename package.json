@@ -5,7 +5,7 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "test": "node --test tests/Unit/task-workspace.test.mjs"
+        "test": "node --test --test-concurrency=1 tests/Unit/task-workspace.test.mjs tests/Unit/workspace-realtime.test.mjs"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",

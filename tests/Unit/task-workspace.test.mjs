@@ -646,6 +646,189 @@ test('changing accounts clears project caches and ignores old activity responses
     assert.doesNotMatch(elements.get('activity-list').textContent, /Private old activity/);
 });
 
+test('a project notification updates the board immediately while a slow project-list request is pending', async (context) => {
+    let taskTitle = 'Original live task';
+    let projectName = 'Original project';
+    let finishReload;
+    const reloaded = new Promise((resolve) => { finishReload = resolve; });
+    let finishInitialLoad;
+    const initiallyLoaded = new Promise((resolve) => { finishInitialLoad = resolve; });
+    let finishProjectList;
+    const pendingProjects = new Promise((resolve) => { finishProjectList = resolve; });
+    let taskReads = 0;
+    const { server, elements } = await workspaceFixture(context, (url) => {
+        if (url === '/api/v1/workspace') {
+            return { user: { id: 'student' }, projects: [project('alpha', projectName)] };
+        }
+        if (url === '/api/v1/projects') { return pendingProjects; }
+        assert.equal(url, '/api/v1/projects/alpha/tasks');
+        taskReads += 1;
+        if (taskReads === 1) { finishInitialLoad(); }
+        if (taskReads === 2) { finishReload(); }
+        return [taskFor('alpha', taskTitle)];
+    });
+    const { supabase } = await server.ssrLoadModule('/resources/js/supabase.js');
+    const channels = [];
+    let finishBootstrap;
+    const bootstrapped = new Promise((resolve) => { finishBootstrap = resolve; });
+    supabase.realtime.setAuth = async () => {};
+    supabase.auth.signOut = async () => ({ error: null });
+    supabase.channel = (topic, options) => {
+        assert.equal(options.config.private, true);
+        const channel = {
+            topic,
+            on(type, filter, receive) { this.receive = receive; return this; },
+            subscribe(status) { this.status = status; return this; },
+        };
+        channels.push(channel);
+        if (channels.length === 2) { finishBootstrap(); }
+        return channel;
+    };
+    supabase.removeChannel = async (channel) => { channel.status('CLOSED'); };
+    await server.ssrLoadModule('/resources/js/app.js');
+    await bootstrapped;
+    await elements.get('projects-list').children[0].children[0].listeners.get('click')[0]();
+    await initiallyLoaded;
+    await new Promise(setImmediate);
+    assert.match(elements.get('task-board').textContent, /Original live task/);
+    context.mock.timers.enable({ apis: ['setTimeout'] });
+    taskTitle = 'Changed on the leader’s device';
+    projectName = 'Renamed by the leader';
+
+    channels.find(({ topic }) => topic === 'craft:project:alpha').receive({ payload: { project_id: 'alpha' } });
+    context.mock.timers.tick(0);
+    await new Promise(setImmediate);
+
+    assert.match(elements.get('task-board').textContent, /Changed on the leader’s device/);
+    assert.equal(elements.get('selected-project-title').textContent, 'Original project');
+    finishProjectList([project('alpha', projectName)]);
+    await reloaded;
+    await new Promise(setImmediate);
+    assert.equal(elements.get('selected-project-title').textContent, 'Renamed by the leader');
+    assert.equal(elements.get('project-detail-panel').hidden, false);
+    await elements.get('sign-out-button').listeners.get('click')[0]();
+});
+
+test('remote changes update My tasks without navigating away', async (context) => {
+    let title = 'Original assignment';
+    const { navigation, elements, showView, server } = await navigationFixture(context, () => [taskFor('alpha', title)]);
+    await showView('tasks');
+    const { invalidateWorkspace } = await server.ssrLoadModule('/resources/js/services/apiClient.js');
+    title = 'Live assignment';
+
+    invalidateWorkspace();
+    await navigation.refresh();
+
+    assert.match(elements.get('workspace-task-list').textContent, /Live assignment/);
+    assert.equal(elements.get('workspace-tasks-view').hidden, false);
+});
+
+test('fresh project lists notify realtime membership and selected project consumers', async (context) => {
+    const observed = [];
+    const { server } = await workspaceFixture(context, () => [project('beta', 'Joined project')]);
+    const { initializeProjectWorkspace } = await server.ssrLoadModule('/resources/js/features/projectWorkspace.js');
+    const projects = initializeProjectWorkspace({ onOpenProject() {}, onProjectsLoaded: (items) => observed.push(items.map(({ id }) => id)) });
+    projects.setUser({ id: 'student' });
+
+    projects.setProjects([project('alpha', 'Initial project')]);
+    await projects.loadProjects();
+
+    assert.deepEqual(observed, [['alpha'], ['beta']]);
+});
+
+test('a remote calendar refresh preserves the selected month', async (context) => {
+    let title = 'Old calendar task';
+    const today = new Date();
+    const dueDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-14`;
+    const { navigation, elements, showView, server } = await navigationFixture(context, () => [{ ...taskFor('alpha', title), due_date: dueDate }]);
+    await showView('calendar');
+    const month = elements.get('calendar-month-label').textContent;
+    const { invalidateWorkspace } = await server.ssrLoadModule('/resources/js/services/apiClient.js');
+    title = 'Live calendar task';
+
+    invalidateWorkspace();
+    await navigation.refresh();
+
+    assert.match(elements.get('workspace-calendar-grid').textContent, /Live calendar task/);
+    assert.equal(elements.get('calendar-month-label').textContent, month);
+    assert.equal(elements.get('workspace-calendar-view').hidden, false);
+});
+
+test('a failed background activity refresh requests a retry while retaining the existing activity', async (context) => {
+    let failActivity = false;
+    const { workspace, elements, server } = await workspaceFixture(context, (url) => {
+        if (!url.endsWith('/activity')) { return []; }
+        if (failActivity) { throw new Error('Activity temporarily unavailable'); }
+        return projectActivityFor('Existing activity');
+    });
+    await workspace.openProject(project('alpha', 'Capstone'));
+    await elements.get('project-activity-tab').listeners.get('click')[0]();
+    const { invalidateWorkspace } = await server.ssrLoadModule('/resources/js/services/apiClient.js');
+    failActivity = true;
+
+    invalidateWorkspace();
+    const refreshed = await workspace.refresh();
+
+    assert.equal(refreshed, false);
+    assert.match(elements.get('activity-list').textContent, /Existing activity/);
+});
+
+test('remote changes refresh the board while preserving an unsent submission and edit form', async (context) => {
+    let title = 'Original task';
+    const { workspace, elements, server } = await workspaceFixture(context, () => [taskFor('alpha', title)]);
+    await workspace.openProject(project('alpha', 'Capstone'));
+    workspace.openTask('task-alpha');
+    const details = elements.get('task-details-content');
+    const originalDetails = details.children[0];
+    const unsentInput = { type: 'text', value: 'Unsent submission title' };
+    details.querySelectorAll = () => [unsentInput];
+    elements.get('task-title').value = 'My unsaved edit';
+    elements.get('task-form-dialog').open = true;
+    const { invalidateWorkspace } = await server.ssrLoadModule('/resources/js/services/apiClient.js');
+    title = 'Changed by another member';
+
+    invalidateWorkspace();
+    await workspace.refresh();
+
+    assert.match(elements.get('task-board').textContent, /Changed by another member/);
+    assert.equal(details.children[0], originalDetails);
+    assert.equal(unsentInput.value, 'Unsent submission title');
+    assert.equal(elements.get('task-title').value, 'My unsaved edit');
+    assert.equal(elements.get('task-form-dialog').open, true);
+
+    unsentInput.value = '';
+    details.listeners.get('focusout')[0]();
+    await Promise.resolve();
+    assert.match(details.textContent, /Changed by another member/);
+});
+
+test('removing project access closes its dialogs and discards cached project data', async (context) => {
+    const { workspace, elements } = await workspaceFixture(context, () => [taskFor('alpha', 'Private task')]);
+    await workspace.openProject(project('alpha', 'Capstone'));
+    workspace.openTask('task-alpha');
+    elements.get('task-form-dialog').open = true;
+
+    workspace.reconcileProjects([]);
+
+    assert.equal(elements.get('project-detail-panel').hidden, true);
+    assert.equal(elements.get('task-details-dialog').open, false);
+    assert.equal(elements.get('task-form-dialog').open, false);
+    assert.equal(elements.get('task-board').textContent, '');
+});
+
+test('project metadata refresh preserves unsaved project edits', async (context) => {
+    const { workspace, elements } = await workspaceFixture(context, () => []);
+    await workspace.openProject(project('alpha', 'Old title'));
+    elements.get('project-edit-dialog').open = true;
+    elements.get('edit-project-name').value = 'My unsaved project title';
+
+    workspace.reconcileProjects([{ ...project('alpha', 'New title'), course_code: 'CCC181' }]);
+
+    assert.equal(elements.get('selected-project-title').textContent, 'New title');
+    assert.equal(elements.get('project-edit-dialog').open, true);
+    assert.equal(elements.get('edit-project-name').value, 'My unsaved project title');
+});
+
 test('empty project tasks and activity are cached when returning to their tabs', async (context) => {
     const requests = [];
     const { workspace, elements } = await workspaceFixture(context, (url) => {
@@ -755,6 +938,221 @@ test('signup and login switch screens, use Google, and recover from connection e
     assert.equal(elements.get('auth-panel').hidden, false);
     assert.equal(elements.get('login-heading').textContent, 'Welcome back');
     assert.equal(elements.get('form-message').textContent, '');
+});
+
+test('a new Google user must enter first name and surname before entering the workspace', async (context) => {
+    let completed = false;
+    const requests = [];
+    const { server, elements } = await workspaceFixture(context, (url, options) => {
+        requests.push(url);
+        if (url === '/api/v1/profile') {
+            assert.deepEqual(JSON.parse(options.body), { first_name: 'Ana María', last_name: 'Dela Cruz', program: null });
+            completed = true;
+            return { full_name: 'Ana María Dela Cruz', profile_completed_at: '2026-12-07T00:00:00Z' };
+        }
+        assert.equal(url, '/api/v1/workspace');
+        return { user: { id: 'student', email: 'ana@example.test' }, projects: [], account: { profile: { profile_completed_at: completed ? '2026-12-07T00:00:00Z' : null }, stats: {} } };
+    });
+    let showSetup;
+    const setupShown = new Promise((resolve) => { showSetup = resolve; });
+    elements.get('setup-first-name').focus = showSetup;
+    const entered = [];
+    const { initializeAuthentication } = await server.ssrLoadModule('/resources/js/features/authentication.js');
+    initializeAuthentication({ onAuthenticated: (user) => entered.push(user.id), onSignedOut() {} });
+    await setupShown;
+
+    assert.equal(elements.get('profile-setup-panel').hidden, false);
+    assert.equal(elements.get('auth-options').hidden, true);
+    assert.equal(elements.get('dashboard-panel').hidden, true);
+    assert.deepEqual(entered, []);
+    const submit = elements.get('profile-setup-form').listeners.get('submit')[0];
+    await submit({ preventDefault() {} });
+    assert.equal(elements.get('profile-setup-message').textContent, 'Enter your first name and surname.');
+    assert.deepEqual(requests, ['/api/v1/workspace']);
+
+    elements.get('setup-first-name').value = ' Ana María ';
+    elements.get('setup-last-name').value = ' Dela Cruz ';
+    await submit({ preventDefault() {} });
+
+    assert.deepEqual(entered, ['student']);
+    assert.equal(elements.get('profile-setup-panel').hidden, true);
+    assert.equal(elements.get('dashboard-panel').hidden, false);
+});
+
+test('existing completed profiles enter the workspace without splitting their existing full name', async (context) => {
+    const { server, elements } = await workspaceFixture(context, () => ({
+        user: { id: 'student' }, projects: [], account: { profile: { full_name: 'Student With Several Names', first_name: null, last_name: null, profile_completed_at: '2026-12-07T00:00:00Z' } },
+    }));
+    const { initializeAuthentication } = await server.ssrLoadModule('/resources/js/features/authentication.js');
+    await new Promise((resolve) => initializeAuthentication({ onAuthenticated: resolve, onSignedOut() {} }));
+
+    assert.equal(elements.get('profile-setup-panel').hidden, true);
+    assert.equal(elements.get('dashboard-panel').hidden, false);
+});
+
+test('account options show profile contributions and save first name, surname, and program', async (context) => {
+    const initialProfile = { full_name: 'Ana Dela Cruz', first_name: 'Ana', last_name: 'Dela Cruz', program: 'BS Computer Science', avatar_url: null };
+    let changed = 0;
+    const { server, elements } = await workspaceFixture(context, (url, options) => {
+        assert.equal(url, '/api/v1/profile');
+        if (options.method === 'PATCH') {
+            assert.deepEqual(JSON.parse(options.body), { first_name: 'Ana María', last_name: 'Dela Cruz', program: 'BS Information Technology' });
+            return { ...initialProfile, full_name: 'Ana María Dela Cruz', first_name: 'Ana María', program: 'BS Information Technology' };
+        }
+        return { profile: initialProfile, stats: { projects: 2, tasks_assigned: 5, tasks_completed: 3, files_submitted: 4 } };
+    });
+    const { initializeAccountOptions } = await server.ssrLoadModule('/resources/js/features/accountOptions.js');
+    const accounts = initializeAccountOptions({ onProfileChanged: () => { changed += 1; } });
+    accounts.setAccount({ id: 'student', email: 'ana@example.test' }, { profile: initialProfile });
+
+    await elements.get('view-profile-button').listeners.get('click')[0]();
+    assert.equal(elements.get('profile-dialog').open, true);
+    assert.equal(elements.get('profile-file-count').textContent, '4');
+    assert.equal(elements.get('profile-email').textContent, 'ana@example.test');
+    elements.get('edit-profile-button').listeners.get('click')[0]();
+    assert.equal(elements.get('profile-first-name').value, 'Ana');
+    elements.get('profile-first-name').value = 'Ana María';
+    elements.get('profile-college-program').value = 'BS Information Technology';
+    await elements.get('profile-edit-form').listeners.get('submit')[0]({ preventDefault() {} });
+
+    assert.equal(elements.get('account-name').textContent, 'Ana María Dela Cruz');
+    assert.equal(elements.get('profile-edit-dialog').open, false);
+    assert.equal(changed, 1);
+});
+
+test('switching accounts opens Googles chooser and logout only signs out the current browser session', async (context) => {
+    const { server, elements } = await workspaceFixture(context, () => assert.fail('Account switching uses Google authentication'));
+    const { supabase } = await server.ssrLoadModule('/resources/js/supabase.js');
+    let oauthOptions;
+    let logoutOptions;
+    supabase.auth.signInWithOAuth = async (options) => { oauthOptions = options; return { error: null }; };
+    supabase.auth.signOut = async (options) => { logoutOptions = options; return { error: null }; };
+    const { initializeAccountOptions } = await server.ssrLoadModule('/resources/js/features/accountOptions.js');
+    initializeAccountOptions().setAccount({ id: 'student', email: 'ana@example.test' });
+
+    await elements.get('switch-account-button').listeners.get('click')[0]();
+    const { signOut } = await server.ssrLoadModule('/resources/js/services/authService.js');
+    await signOut();
+
+    assert.deepEqual(oauthOptions, { provider: 'google', options: { redirectTo: 'http://localhost', queryParams: { prompt: 'select_account' } } });
+    assert.deepEqual(logoutOptions, { scope: 'local' });
+});
+
+test('a profile response arriving after logout cannot repopulate another accounts menu', async (context) => {
+    let finishProfile;
+    let markStarted;
+    const pending = new Promise((resolve) => { finishProfile = resolve; });
+    const started = new Promise((resolve) => { markStarted = resolve; });
+    const { server, elements } = await workspaceFixture(context, () => { markStarted(); return pending; });
+    const { initializeAccountOptions } = await server.ssrLoadModule('/resources/js/features/accountOptions.js');
+    const accounts = initializeAccountOptions();
+    accounts.setAccount({ id: 'student', email: 'ana@example.test' });
+    const loading = elements.get('view-profile-button').listeners.get('click')[0]();
+    await started;
+
+    accounts.clear();
+    finishProfile({ profile: { full_name: 'Previous Account Name' }, stats: {} });
+    await loading;
+
+    assert.equal(elements.get('account-name').textContent, 'Student');
+    assert.equal(elements.get('account-menu-email').textContent, '');
+    assert.equal(elements.get('profile-dialog').open, false);
+});
+
+test('profile photos use multipart uploads with browser-generated boundaries', async (context) => {
+    const { server } = await workspaceFixture(context, (url, options) => {
+        assert.equal(url, '/api/v1/profile/avatar');
+        assert.equal(new Headers(options.headers).has('Content-Type'), false);
+        assert.ok(options.body instanceof FormData);
+        assert.equal(options.body.get('avatar').type, 'image/png');
+        return { avatar_path: 'student/avatar' };
+    });
+    const { uploadProfileAvatar } = await server.ssrLoadModule('/resources/js/services/profileService.js');
+
+    const result = await uploadProfileAvatar(new Blob(['test image'], { type: 'image/png' }));
+
+    assert.equal(result.avatar_path, 'student/avatar');
+});
+
+test('photo upload HTML errors show a readable message and preserve the HTTP status', async (context) => {
+    const { server } = await workspaceFixture(context, () => new Response(
+        '<br /><b>Warning</b>: PHP Request Startup: File upload error',
+        { status: 422, headers: { 'Content-Type': 'text/html' } },
+    ));
+    const { uploadProfileAvatar } = await server.ssrLoadModule('/resources/js/services/profileService.js');
+
+    await assert.rejects(uploadProfileAvatar(new Blob(['test image'], { type: 'image/png' })), {
+        message: 'The server could not process the photo upload. Please try again.',
+        status: 422,
+    });
+});
+
+test('unreadable API responses do not count as successful workspace changes', async (context) => {
+    const { server } = await workspaceFixture(context, () => new Response('<html>Server error</html>'));
+    const { apiRequest, getWorkspaceVersion } = await server.ssrLoadModule('/resources/js/services/apiClient.js');
+    const version = getWorkspaceVersion();
+
+    const { data, error } = await apiRequest('/profile', { method: 'PATCH', body: { first_name: 'Ana', last_name: 'Cruz' } });
+
+    assert.equal(data, null);
+    assert.equal(error.message, 'The server returned an unreadable response. Please try again.');
+    assert.equal(getWorkspaceVersion(), version);
+});
+
+test('account names render as text rather than executable markup', async (context) => {
+    const { server, elements } = await workspaceFixture(context, () => assert.fail('Rendering an account does not make a request'));
+    const { initializeAccountOptions } = await server.ssrLoadModule('/resources/js/features/accountOptions.js');
+    const fullName = '<img src=x onerror=alert(1)> Dela Cruz';
+
+    initializeAccountOptions().setAccount({ id: 'student', email: 'ana@example.test' }, { profile: { full_name: fullName } });
+
+    assert.equal(elements.get('account-name').textContent, fullName);
+    assert.equal(elements.get('account-name').children.length, 0);
+    assert.equal(elements.get('profile-full-name').textContent, fullName);
+});
+
+test('account menu arrow keys enter at the correct end and wrap between actions', async (context) => {
+    const { server, elements } = await workspaceFixture(context, () => assert.fail('Keyboard navigation makes no request'));
+    const { initializeAccountOptions } = await server.ssrLoadModule('/resources/js/features/accountOptions.js');
+    initializeAccountOptions();
+    const actions = ['view-profile-button', 'switch-account-button', 'sign-out-button'].map((id) => elements.get(id));
+    for (const action of actions) { action.focus = () => { document.activeElement = action; }; }
+    elements.get('account-menu').querySelectorAll = () => actions;
+    document.activeElement = elements.get('account-menu-trigger');
+    const keydown = elements.get('account-menu').listeners.get('keydown')[0];
+
+    keydown({ key: 'ArrowUp', preventDefault() {} });
+    assert.equal(document.activeElement, elements.get('sign-out-button'));
+    keydown({ key: 'ArrowDown', preventDefault() {} });
+    assert.equal(document.activeElement, elements.get('view-profile-button'));
+});
+
+test('an older profile save cannot close a reopened editor or erase its new draft', async (context) => {
+    let finishSave;
+    let markStarted;
+    const pendingSave = new Promise((resolve) => { finishSave = resolve; });
+    const started = new Promise((resolve) => { markStarted = resolve; });
+    const profile = { full_name: 'Ana Cruz', first_name: 'Ana', last_name: 'Cruz' };
+    const { server, elements } = await workspaceFixture(context, (url, options) => {
+        if (options.method === 'PATCH') { markStarted(); return pendingSave; }
+        return { profile, stats: {} };
+    });
+    const { initializeAccountOptions } = await server.ssrLoadModule('/resources/js/features/accountOptions.js');
+    const accounts = initializeAccountOptions();
+    accounts.setAccount({ id: 'student', email: 'ana@example.test' }, { profile });
+    elements.get('edit-profile-button').listeners.get('click')[0]();
+    const saving = elements.get('profile-edit-form').listeners.get('submit')[0]({ preventDefault() {} });
+    await started;
+
+    elements.get('cancel-profile-edit').listeners.get('click')[0]();
+    elements.get('edit-profile-button').listeners.get('click')[0]();
+    elements.get('profile-first-name').value = 'Unsent new draft';
+    finishSave({ ...profile, first_name: 'Previous save' });
+    await saving;
+
+    assert.equal(elements.get('profile-edit-dialog').open, true);
+    assert.equal(elements.get('profile-first-name').value, 'Unsent new draft');
+    assert.equal(elements.get('save-profile-button').disabled, false);
 });
 
 test('preloaded projects cannot be replaced by an older in-flight project response', async (context) => {

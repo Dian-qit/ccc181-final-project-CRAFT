@@ -247,7 +247,7 @@ export const initializeWorkspaceNavigation = ({ onCloseProject, onOpenTask }) =>
                     renderCalendar();
                     setMessage(tasksMessage, '');
                     setMessage(calendarMessage, '');
-                    return;
+                    return true;
                 }
             } catch (error) {
                 if (requestSequence !== taskLoadSequence || currentUser?.id !== userId) {
@@ -259,6 +259,7 @@ export const initializeWorkspaceNavigation = ({ onCloseProject, onOpenTask }) =>
                     : 'We could not load your tasks. Please try again.';
                 setMessage(tasksMessage, message, true);
                 setMessage(calendarMessage, message, true);
+                return false;
             } finally {
                 if (requestSequence === taskLoadSequence) {
                     tasksRequest = null;
@@ -314,6 +315,12 @@ export const initializeWorkspaceNavigation = ({ onCloseProject, onOpenTask }) =>
     });
 
     return {
+        async refresh() {
+            if (currentUser && activeView !== 'projects') {
+                return (await loadWorkspaceTasks()) !== false;
+            }
+            return true;
+        },
         setUser(user) {
             if (currentUser?.id !== user?.id) {
                 this.clear();

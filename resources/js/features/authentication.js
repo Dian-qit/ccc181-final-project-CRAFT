@@ -4,6 +4,7 @@ import {
     signOut,
     fetchWorkspace,
 } from '../services/authService';
+import { saveProfile } from '../services/profileService';
 
 export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
     const authIntro = document.querySelector('#auth-intro');
@@ -20,6 +21,16 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
     const loginTagline = document.querySelector('#login-tagline');
     const authModePrompt = document.querySelector('#auth-mode-prompt');
     const authModeToggle = document.querySelector('#auth-mode-toggle');
+    const authOptions = document.querySelector('#auth-options');
+    const setupPanel = document.querySelector('#profile-setup-panel');
+    const setupForm = document.querySelector('#profile-setup-form');
+    const setupFirstName = document.querySelector('#setup-first-name');
+    const setupLastName = document.querySelector('#setup-last-name');
+    const setupMessage = document.querySelector('#profile-setup-message');
+    const setupSubmit = document.querySelector('#profile-setup-submit');
+    const setupSignOut = document.querySelector('#profile-setup-signout');
+    setupPanel.hidden = true;
+    let setupUser = null;
     let authMode = 'login';
     let authTrigger;
 
@@ -48,6 +59,9 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
     };
 
     const closeAuthentication = () => {
+        if (setupUser) {
+            return;
+        }
         accountWorkspace.hidden = true;
         authPanel.hidden = true;
         authIntro.inert = false;
@@ -58,6 +72,9 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
     document.querySelectorAll('[data-open-auth]').forEach((button) => {
         button.addEventListener('click', () => {
             authTrigger = button;
+            authOptions.hidden = false;
+            setupPanel.hidden = true;
+            authPanel.setAttribute('aria-labelledby', 'login-heading');
             setAuthMode(button.dataset.openAuth === 'signup' ? 'signup' : 'login');
             accountWorkspace.hidden = false;
             authPanel.hidden = false;
@@ -77,13 +94,13 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
             return;
         }
 
-        if (event.key === 'Escape') {
+        if (event.key === 'Escape' && !setupUser) {
             closeAuthentication();
         }
 
         if (event.key === 'Tab') {
-            const firstControl = googleButton.disabled ? authModeToggle : googleButton;
-            const lastControl = closeAuthButton;
+            const firstControl = setupUser ? setupFirstName : googleButton.disabled ? authModeToggle : googleButton;
+            const lastControl = setupUser ? setupSignOut : closeAuthButton;
 
             if (event.shiftKey && document.activeElement === firstControl) {
                 event.preventDefault();
@@ -110,6 +127,60 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
         document.body.classList.add('workspace-active');
     };
 
+    const acceptWorkspace = async ({ user, projects, account }) => {
+        if (account?.profile && !account.profile.profile_completed_at) {
+            if (setupUser?.id !== user.id) {
+                setupForm.reset();
+                setupMessage.textContent = '';
+            }
+            setupUser = user;
+            accountWorkspace.hidden = false;
+            authPanel.hidden = false;
+            dashboardPanel.hidden = true;
+            authOptions.hidden = true;
+            setupPanel.hidden = false;
+            authIntro.inert = true;
+            authPanel.setAttribute('aria-labelledby', 'profile-setup-heading');
+            document.body.classList.remove('workspace-active');
+            document.body.classList.add('auth-open');
+            setupFirstName.focus();
+            return;
+        }
+
+        setupUser = null;
+        setupPanel.hidden = true;
+        authOptions.hidden = false;
+        showDashboard();
+        await onAuthenticated(user, projects, account);
+    };
+
+    setupForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!setupUser) {
+            return;
+        }
+        const firstName = setupFirstName.value.trim();
+        const lastName = setupLastName.value.trim();
+        setupMessage.classList.add('is-error');
+        if (!firstName || !lastName) {
+            setupMessage.textContent = 'Enter your first name and surname.';
+            return;
+        }
+
+        setupMessage.textContent = '';
+        setupSubmit.disabled = true;
+        setupSubmit.textContent = 'Saving your profile...';
+        try {
+            await saveProfile({ firstName, lastName });
+            await acceptWorkspace(await fetchWorkspace());
+        } catch (error) {
+            setupMessage.textContent = error instanceof Error ? error.message : 'We could not save your profile. Please try again.';
+        } finally {
+            setupSubmit.disabled = false;
+            setupSubmit.textContent = 'Continue to CRAFT';
+        }
+    });
+
     googleButton.addEventListener('click', async () => {
         setAuthMessage('');
         googleButton.disabled = true;
@@ -131,8 +202,9 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
         }
     });
 
-    signOutButton.addEventListener('click', async () => {
+    const logOut = async () => {
         signOutButton.disabled = true;
+        setupSignOut.disabled = true;
         setDashboardMessage('');
 
         try {
@@ -147,17 +219,28 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
             authIntro.hidden = false;
             authPanel.hidden = true;
             accountWorkspace.hidden = true;
+            setupUser = null;
+            setupPanel.hidden = true;
+            authOptions.hidden = false;
+            authIntro.inert = false;
+            document.body.classList.remove('auth-open');
             document.body.classList.remove('workspace-active');
             setAuthMessage('You are signed out.');
         } catch (error) {
+            if (setupUser) {
+                setupMessage.textContent = error instanceof Error ? error.message : 'We could not sign you out. Please try again.';
+            }
             setDashboardMessage(
                 error instanceof Error ? error.message : 'We could not sign you out. Please try again.',
                 true,
             );
         } finally {
             signOutButton.disabled = false;
+            setupSignOut.disabled = false;
         }
-    });
+    };
+    signOutButton.addEventListener('click', logOut);
+    setupSignOut.addEventListener('click', logOut);
 
     const initializeWorkspace = async () => {
         try {
@@ -168,9 +251,7 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
             }
 
             if (data.session) {
-                const { user, projects } = await fetchWorkspace();
-                showDashboard();
-                await onAuthenticated(user, projects);
+                await acceptWorkspace(await fetchWorkspace());
             }
         } catch (error) {
             setAuthMessage(

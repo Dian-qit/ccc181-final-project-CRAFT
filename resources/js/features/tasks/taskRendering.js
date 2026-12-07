@@ -3,6 +3,16 @@ import { taskStatusLabels } from './taskLabels';
 
 export const createTaskRendering = (context) => {
     const { elements, state, actions } = context;
+    let detailsRefreshPending = false;
+
+    const hasSubmissionDraft = () => {
+        const activeElement = document.activeElement;
+        const isEditing = elements.taskDetailsContent.contains?.(activeElement)
+            && activeElement?.matches?.('input, textarea');
+        return isEditing || [...elements.taskDetailsContent.querySelectorAll('input, textarea')].some((input) => {
+            return input.type === 'file' ? input.files?.length > 0 : Boolean(input.value?.trim());
+        });
+    };
 
     const createTaskStatusControl = (task, editable = true) => {
         if (!editable || !actions.canUpdateTaskStatus(task)) {
@@ -34,6 +44,7 @@ export const createTaskRendering = (context) => {
     };
 
     const renderTaskDetails = () => {
+        detailsRefreshPending = false;
         const task = state.projectTasks.find((projectTask) => projectTask.id === state.activeTaskDetailsId);
 
         if (!task) {
@@ -277,7 +288,7 @@ export const createTaskRendering = (context) => {
         return column;
     };
 
-    const renderTasks = () => {
+    const renderTasks = ({ preserveDrafts = false } = {}) => {
         const filter = elements.taskStatusFilter.value;
         const visibleTasks = filter === 'all'
             ? state.projectTasks
@@ -309,7 +320,12 @@ export const createTaskRendering = (context) => {
         }));
 
         if (elements.taskDetailsDialog.open) {
-            renderTaskDetails();
+            const taskExists = state.projectTasks.some(({ id }) => id === state.activeTaskDetailsId);
+            if (taskExists && preserveDrafts && hasSubmissionDraft()) {
+                detailsRefreshPending = true;
+            } else {
+                renderTaskDetails();
+            }
         }
 
         if (visibleTasks.length === 0) {
@@ -323,6 +339,14 @@ export const createTaskRendering = (context) => {
                 : 'Try a different status filter.';
         }
     };
+
+    elements.taskDetailsContent.addEventListener('focusout', () => {
+        queueMicrotask(() => {
+            if (detailsRefreshPending && elements.taskDetailsDialog.open && !hasSubmissionDraft()) {
+                renderTaskDetails();
+            }
+        });
+    });
 
     return { renderTasks, openTaskDetails, closeTaskDetails };
 };

@@ -4,8 +4,9 @@ import {
     fetchProjects,
     joinProject,
 } from '../services/projectService';
+import { getWorkspaceVersion } from '../services/apiClient';
 
-export const initializeProjectWorkspace = ({ onOpenProject }) => {
+export const initializeProjectWorkspace = ({ onOpenProject, onProjectsLoaded }) => {
     const dashboardMessage = document.querySelector('#dashboard-message');
     const createProjectToggle = document.querySelector('#create-project-toggle');
     const joinProjectToggle = document.querySelector('#join-project-toggle');
@@ -201,6 +202,7 @@ export const initializeProjectWorkspace = ({ onOpenProject }) => {
         projectCount.textContent = `${projects.length} ${projects.length === 1 ? 'project' : 'projects'}`;
         emptyProjects.hidden = projects.length > 0;
         projectsList.replaceChildren(...projects.map(createProjectCard));
+        onProjectsLoaded?.(projects);
     };
 
     const loadProjects = async () => {
@@ -214,15 +216,22 @@ export const initializeProjectWorkspace = ({ onOpenProject }) => {
         setDashboardMessage('');
 
         try {
-            const projects = await fetchProjects();
+            while (sequence === projectLoadSequence && currentUser?.id === userId) {
+                const version = getWorkspaceVersion();
+                const projects = await fetchProjects();
 
-            if (sequence !== projectLoadSequence || currentUser?.id !== userId) {
-                return false;
+                if (sequence !== projectLoadSequence || currentUser?.id !== userId) {
+                    return false;
+                }
+
+                if (version !== getWorkspaceVersion()) {
+                    continue;
+                }
+
+                renderProjects(projects);
+                return true;
             }
-
-            renderProjects(projects);
-
-            return true;
+            return false;
         } catch (error) {
             if (sequence !== projectLoadSequence || currentUser?.id !== userId) {
                 return false;

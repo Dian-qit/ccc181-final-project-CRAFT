@@ -139,7 +139,9 @@ export const createProjectActivity = (context) => {
 
             if (sequence === state.activityLoadSequence && state.selectedProject?.id === projectId) {
                 renderActivity(activities);
+                return true;
             }
+            return false;
         } catch (error) {
             if (sequence === state.activityLoadSequence && state.selectedProject?.id === projectId) {
                 elements.activityMessage.textContent = error instanceof Error
@@ -147,6 +149,7 @@ export const createProjectActivity = (context) => {
                     : 'We could not load project activity. Please try again.';
                 elements.activityMessage.classList.add('is-error');
             }
+            return false;
         }
     };
 

@@ -88,10 +88,14 @@ class WorkspaceApiTest extends TestCase
             ->assertOk()
             ->assertExactJson(['data' => [
                 'user' => ['id' => self::UserId, 'email' => 'student@example.test'],
+                'account' => [
+                    'profile' => ['id' => self::UserId, 'full_name' => 'Student Example', 'profile_completed_at' => '2026-12-07T00:00:00Z', 'avatar_url' => null],
+                    'stats' => ['projects' => 1, 'tasks_assigned' => 1, 'tasks_completed' => 0, 'files_submitted' => 0],
+                ],
                 'projects' => [['id' => self::ProjectId, 'name' => 'Capstone']],
             ]]);
 
-        Http::assertSentCount(2);
+        Http::assertSentCount(3);
     }
 
     public function test_workspace_requires_a_valid_session_before_reading_projects(): void
@@ -457,6 +461,10 @@ class WorkspaceApiTest extends TestCase
     {
         Http::fake(array_replace([
             'https://supabase.example/auth/v1/user' => Http::response(['id' => self::UserId, 'email' => 'student@example.test']),
+            'https://supabase.example/rest/v1/rpc/get_my_account' => Http::response([
+                'profile' => ['id' => self::UserId, 'full_name' => 'Student Example', 'profile_completed_at' => '2026-12-07T00:00:00Z'],
+                'stats' => ['projects' => 1, 'tasks_assigned' => 1, 'tasks_completed' => 0, 'files_submitted' => 0],
+            ]),
             'https://supabase.example/rest/v1/project_members*' => Http::response([$this->membership()]),
             'https://supabase.example/rest/v1/projects*' => Http::response([['id' => self::ProjectId, 'name' => 'Capstone']]),
             'https://supabase.example/rest/v1/tasks*' => Http::response([$this->task()]),

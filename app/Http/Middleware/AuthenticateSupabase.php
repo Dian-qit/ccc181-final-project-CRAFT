@@ -25,6 +25,7 @@ class AuthenticateSupabase
         $user = new GenericUser([
             'id' => $profile['id'],
             'email' => $profile['email'] ?? null,
+            'profile_complete' => ($profile['app_metadata']['craft_profile_complete'] ?? true) === true,
         ]);
 
         Auth::setUser($user);

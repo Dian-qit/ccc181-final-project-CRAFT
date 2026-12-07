@@ -39,6 +39,7 @@ return [
         'url' => env('VITE_SUPABASE_URL'),
         'anon_key' => env('VITE_SUPABASE_ANON_KEY'),
         'bucket' => 'craft-task-deliverables',
+        'avatar_bucket' => 'craft-profile-avatars',
         'content_types' => [
             'pdf' => 'application/pdf',
             'doc' => 'application/msword',

@@ -2,9 +2,12 @@ import { initializeAuthentication } from './features/authentication';
 import { initializeProjectWorkspace } from './features/projectWorkspace';
 import { initializeTaskWorkspace } from './features/taskWorkspace';
 import { initializeWorkspaceNavigation } from './features/workspaceNavigation';
+import { createWorkspaceRealtime } from './features/workspaceRealtime';
+import { initializeAccountOptions } from './features/accountOptions';
 
 if (document.querySelector('#google-auth-button')) {
     let projects;
+    let realtime;
     const tasks = initializeTaskWorkspace({
         onRequestProjectDeletion: (project, onDeleted) => {
             projects.requestProjectDeletion(project, onDeleted);
@@ -13,6 +16,10 @@ if (document.querySelector('#google-auth-button')) {
     });
     projects = initializeProjectWorkspace({
         onOpenProject: tasks.openProject,
+        onProjectsLoaded: (loadedProjects) => {
+            tasks.reconcileProjects(loadedProjects);
+            realtime?.setProjects(loadedProjects);
+        },
     });
     const navigation = initializeWorkspaceNavigation({
         onCloseProject: tasks.closeProject,
@@ -22,14 +29,33 @@ if (document.querySelector('#google-auth-button')) {
         },
     });
 
+    realtime = createWorkspaceRealtime({
+        onRefresh: async () => {
+            const refreshed = await Promise.all([
+                tasks.refresh(), navigation.refresh(), projects.loadProjects(),
+            ]);
+            if (refreshed.includes(false)) {
+                throw new Error('Could not refresh workspace data.');
+            }
+        },
+    });
+
+    const accounts = initializeAccountOptions({
+        onProfileChanged: () => Promise.all([tasks.refresh(), navigation.refresh(), projects.loadProjects()]),
+    });
+
     initializeAuthentication({
-        onAuthenticated: (user, initialProjects) => {
+        onAuthenticated: async (user, initialProjects, account) => {
+            accounts.setAccount(user, account);
             tasks.setUser(user);
             projects.setUser(user);
             navigation.setUser(user);
             projects.setProjects(initialProjects);
+            await realtime.setUser(user, initialProjects);
         },
         onSignedOut: () => {
+            realtime.clear();
+            accounts.clear();
             navigation.clear();
             projects.clear();
             tasks.setUser(null);
