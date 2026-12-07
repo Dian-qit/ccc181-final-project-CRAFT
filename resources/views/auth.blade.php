@@ -14,49 +14,57 @@
 <body>
     <main class="auth-layout">
         <section class="landing-page" id="auth-intro" aria-labelledby="brand-name">
+            <span class="landing-eyebrow">MSU-IIT · STUDENT WORKSPACE</span>
             <div class="landing-hero">
-                <div class="landing-center">
-                    <img class="landing-mark" src="{{ asset('craft-mark.svg') }}" alt="" width="112" height="112">
-                    <h1 id="brand-name">CRAFT</h1>
-                    <ol class="landing-progress" aria-label="From assigned to done">
-                        <li><span aria-hidden="true"></span>Assigned</li>
-                        <li><span aria-hidden="true"></span>In progress</li>
-                        <li><span aria-hidden="true"></span>Needs help</li>
-                        <li class="is-done"><span aria-hidden="true"><svg class="ui-icon" focusable="false" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg></span>Done</li>
-                    </ol>
-                    <p class="landing-description">Everyone knows what they own, and when it is due.</p>
-                    <div class="landing-actions">
-                        <button class="landing-primary" type="button" data-open-auth>Get started</button>
-                        <button class="landing-secondary" type="button" data-open-auth>Log in</button>
-                    </div>
+                <div class="landing-mark"><svg width="120" height="120" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M42 49 C28 54 14 47 14 33 L14 14 L25 22 Q32 19.5 39 22 L50 14 L50 35"/><path d="M25 35 L30 40 L39 30"/></g></svg></div>
+                <h1 id="brand-name">CRAFT</h1>
+                <div class="landing-progress" role="img" aria-label="Task progress: Assigned, In progress, Needs help, Done">
+                    <svg viewBox="0 0 360 76" width="340" aria-hidden="true" focusable="false">
+                        <line class="landing-progress-track" x1="30" y1="24" x2="330" y2="24" stroke-width="2" stroke-linecap="round"/>
+                        <line class="landing-progress-line" x1="30" y1="24" x2="330" y2="24" stroke-width="2" stroke-linecap="round"/>
+                        <circle class="landing-progress-ring" cx="30" cy="24" r="9" stroke-width="1.8"/>
+                        <circle class="landing-progress-first" cx="30" cy="24" r="5.5"/>
+                        <circle class="landing-progress-ring" cx="130" cy="24" r="9" stroke-width="1.8"/>
+                        <circle class="landing-progress-second" cx="130" cy="24" r="5.5"/>
+                        <circle class="landing-progress-ring" cx="230" cy="24" r="9" stroke-width="1.8"/>
+                        <circle class="landing-progress-third" cx="230" cy="24" r="5.5"/>
+                        <circle class="landing-progress-ring" cx="330" cy="24" r="12" stroke-width="1.8"/>
+                        <g class="landing-progress-done"><circle cx="330" cy="24" r="12"/><path d="M324 24.5 L328.5 29 L336.5 19.5" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+                        <g class="landing-progress-labels" text-anchor="middle" font-size="11" font-family="system-ui,sans-serif"><text x="30" y="62">Assigned</text><text x="130" y="62">In progress</text><text x="230" y="62">Needs help</text><text x="330" y="62">Done</text></g>
+                    </svg>
                 </div>
+                <p class="landing-description">Everyone knows what they own, and when it is due.</p>
+                <div class="landing-actions">
+                    <button class="landing-primary" type="button" data-open-auth="signup">Get started</button>
+                    <button class="landing-secondary" type="button" data-open-auth="login">Log in</button>
+                </div>
+                <section class="landing-features" id="how-it-works" aria-label="How CRAFT works">
+                    <article><span class="landing-feature-icon"><svg class="ui-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></svg></span><h2>Assign</h2><span class="landing-feature-description">Every task gets an owner and a due date.</span></article>
+                    <article><span class="landing-feature-icon"><svg class="ui-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/></svg></span><h2>Submit</h2><span class="landing-feature-description">Upload files or links as proof of work.</span></article>
+                    <article><span class="landing-feature-icon"><svg class="ui-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 17h12l-1.5-2v-4a4.5 4.5 0 0 0-9 0v4L6 17zM10 20h4"/></svg></span><h2>Follow up</h2><span class="landing-feature-description">Send a kind check-in before deadlines slip.</span></article>
+                </section>
             </div>
-
-            <section class="landing-features" id="how-it-works" aria-label="How CRAFT works">
-                <article><span class="landing-feature-icon"><svg class="ui-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></svg></span><h2>Assign</h2><p>Every task gets an owner and a due date.</p></article>
-                <article><span class="landing-feature-icon"><svg class="ui-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M5 17v4h14v-4" /></svg></span><h2>Submit</h2><p>Upload files or links as proof of work.</p></article>
-                <article><span class="landing-feature-icon"><svg class="ui-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7Zm4 11h4" /></svg></span><h2>Follow up</h2><p>Keep up with your group’s progress before deadlines slip.</p></article>
-            </section>
-            <footer class="landing-footer">CRAFT · A shared space for student projects.</footer>
+            <footer class="landing-footer">Made for the students of Mindanao State University – Iligan Institute of Technology</footer>
         </section>
 
         <section class="form-panel" id="account-workspace" aria-label="CRAFT account and project workspace" hidden>
             <div class="form-wrap" id="auth-panel" role="dialog" aria-modal="true" aria-labelledby="login-heading" hidden>
-                <button class="auth-close" id="close-auth" type="button" aria-label="Close sign in"><svg class="ui-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
-                <img class="auth-mark" src="{{ asset('craft-mark.svg') }}" alt="" width="56" height="56">
+                <div class="auth-brand">
+                    <svg class="auth-mark" width="54" height="54" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M42 49 C28 54 14 47 14 33 L14 14 L25 22 Q32 19.5 39 22 L50 14 L50 35"/><path d="M25 35 L30 40 L39 30"/></g></svg>
+                    <span class="auth-wordmark">CRAFT</span>
+                </div>
+                <p class="auth-brand-tagline">Everyone knows what they own, and when it is due.</p>
+                <p class="auth-workspace-label"><span class="auth-workspace-badge">MSU-IIT student workspace</span></p>
                 <h2 id="login-heading">Welcome to CRAFT</h2>
-                <p class="login-tagline">Projects, tasks, and deadlines in one place.</p>
+                <p class="login-tagline" id="login-tagline">Sign in to your project workspace.</p>
 
                 <button class="google-button" id="google-auth-button" type="button">
-                    <svg class="google-mark" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path fill="currentColor" d="M21.6 12.2c0-.7-.1-1.4-.2-2.1H12v4h5.4a4.6 4.6 0 0 1-2 3v2.5h3.3c1.9-1.7 2.9-4.2 2.9-7.4ZM12 22c2.7 0 5-.9 6.7-2.4l-3.3-2.5c-.9.6-2 .9-3.4.9a6 6 0 0 1-5.6-4.1H3v2.6A10 10 0 0 0 12 22ZM6.4 13.9a6 6 0 0 1 0-3.8V7.5H3a10 10 0 0 0 0 9l3.4-2.6ZM12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A9.5 9.5 0 0 0 12 2a10 10 0 0 0-9 5.5l3.4 2.6A6 6 0 0 1 12 6Z" /></svg>
+                    <svg class="google-mark" aria-hidden="true" focusable="false" viewBox="0 0 48 48"><path fill="#4285F4" d="M43.61 24.46c0-1.36-.12-2.66-.35-3.92H24v7.42h11a9.4 9.4 0 0 1-4.08 6.18v5.13h6.61c3.87-3.56 6.08-8.81 6.08-14.81Z"/><path fill="#34A853" d="M24 44c5.4 0 9.93-1.79 13.24-4.85l-6.61-5.13c-1.79 1.2-4.08 1.93-6.63 1.93-5.21 0-9.63-3.52-11.21-8.26H5.97v5.29A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.79 27.69a12 12 0 0 1 0-7.38v-5.29H5.97a20 20 0 0 0 0 17.96l6.82-5.29Z"/><path fill="#EA4335" d="M24 12.05c2.95 0 5.59 1.02 7.67 3.02l5.75-5.75A19.3 19.3 0 0 0 24 4a20 20 0 0 0-18.03 11.02l6.82 5.29c1.58-4.74 6-8.26 11.21-8.26Z"/></svg>
                     <span id="google-button-label">Continue with Google</span>
                 </button>
                 <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
-                <ul class="login-features" aria-label="CRAFT features">
-                    <li>Projects</li>
-                    <li>Tasks</li>
-                    <li>Deadlines</li>
-                </ul>
+                <p class="auth-mode-prompt"><span id="auth-mode-prompt">New here?</span> <button id="auth-mode-toggle" type="button">Sign up</button></p>
+                <button class="auth-back" id="close-auth" type="button"><span aria-hidden="true">←</span> Back to home</button>
             </div>
 
             <div class="dashboard-wrap" id="dashboard-panel" hidden>

@@ -693,6 +693,70 @@ test('authentication uses one bootstrap request and renders its preloaded projec
     assert.equal(elements.get('project-count').textContent, '1 project');
 });
 
+test('signup and login switch screens, use Google, and recover from connection errors', async (context) => {
+    const { server, elements } = await workspaceFixture(context, () => assert.fail('Guest authentication must not fetch workspace data'));
+    const { supabase } = await server.ssrLoadModule('/resources/js/supabase.js');
+    supabase.auth.getSession = async () => ({ data: { session: null }, error: null });
+    const oauthRequests = [];
+    supabase.auth.signInWithOAuth = async (options) => {
+        oauthRequests.push(options);
+        return { error: new Error('Google connection failed. Please try again.') };
+    };
+    const signupTrigger = new Element();
+    signupTrigger.dataset.openAuth = 'signup';
+    const loginTrigger = new Element();
+    loginTrigger.dataset.openAuth = 'login';
+    const querySelectorAll = document.querySelectorAll;
+    document.querySelectorAll = (selector) => selector === '[data-open-auth]'
+        ? [signupTrigger, loginTrigger]
+        : querySelectorAll(selector);
+    const { initializeAuthentication } = await server.ssrLoadModule('/resources/js/features/authentication.js');
+    initializeAuthentication({ onAuthenticated() { assert.fail('Guest must remain signed out'); }, onSignedOut() {} });
+    const click = (element) => element.listeners.get('click')[0]();
+
+    click(signupTrigger);
+
+    assert.equal(elements.get('auth-panel').hidden, false);
+    assert.equal(elements.get('account-workspace').hidden, false);
+    assert.equal(elements.get('login-heading').textContent, 'Create your account');
+    assert.equal(elements.get('google-button-label').textContent, 'Sign up with Google');
+    assert.equal(elements.get('auth-mode-toggle').textContent, 'Log in');
+
+    await click(elements.get('google-auth-button'));
+
+    assert.equal(elements.get('form-message').textContent, 'Google connection failed. Please try again.');
+    assert.equal(elements.get('google-auth-button').disabled, false);
+    assert.equal(elements.get('google-button-label').textContent, 'Sign up with Google');
+
+    click(elements.get('auth-mode-toggle'));
+
+    assert.equal(elements.get('login-heading').textContent, 'Welcome back');
+    assert.equal(elements.get('google-button-label').textContent, 'Log in with Google');
+    assert.equal(elements.get('auth-mode-toggle').textContent, 'Sign up');
+    assert.equal(elements.get('form-message').textContent, '');
+
+    await click(elements.get('google-auth-button'));
+
+    assert.deepEqual(oauthRequests, [
+        { provider: 'google', options: { redirectTo: 'http://localhost' } },
+        { provider: 'google', options: { redirectTo: 'http://localhost' } },
+    ]);
+    assert.equal(elements.get('google-button-label').textContent, 'Log in with Google');
+
+    click(elements.get('auth-mode-toggle'));
+    assert.equal(elements.get('login-heading').textContent, 'Create your account');
+
+    click(elements.get('close-auth'));
+    assert.equal(elements.get('auth-panel').hidden, true);
+    assert.equal(elements.get('account-workspace').hidden, true);
+    assert.equal(elements.get('auth-intro').inert, false);
+
+    click(loginTrigger);
+    assert.equal(elements.get('auth-panel').hidden, false);
+    assert.equal(elements.get('login-heading').textContent, 'Welcome back');
+    assert.equal(elements.get('form-message').textContent, '');
+});
+
 test('preloaded projects cannot be replaced by an older in-flight project response', async (context) => {
     let resolveProjects;
     const delayedProjects = new Promise((resolve) => { resolveProjects = resolve; });

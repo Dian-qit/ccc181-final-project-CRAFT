@@ -16,7 +16,36 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
     const signOutButton = document.querySelector('#sign-out-button');
     const accountWorkspace = document.querySelector('#account-workspace');
     const closeAuthButton = document.querySelector('#close-auth');
+    const loginHeading = document.querySelector('#login-heading');
+    const loginTagline = document.querySelector('#login-tagline');
+    const authModePrompt = document.querySelector('#auth-mode-prompt');
+    const authModeToggle = document.querySelector('#auth-mode-toggle');
+    let authMode = 'login';
     let authTrigger;
+
+    const setAuthMessage = (message, isError = false) => {
+        formMessage.textContent = message;
+        formMessage.classList.toggle('is-error', isError);
+    };
+
+    const updateGoogleButtonLabel = () => {
+        googleButtonLabel.textContent = googleButton.disabled
+            ? 'Connecting to Google...'
+            : authMode === 'signup' ? 'Sign up with Google' : 'Log in with Google';
+    };
+
+    const setAuthMode = (mode) => {
+        authMode = mode;
+        const isSigningUp = mode === 'signup';
+        loginHeading.textContent = isSigningUp ? 'Create your account' : 'Welcome back';
+        loginTagline.textContent = isSigningUp
+            ? 'Sign up with your Google account.'
+            : 'Sign in to your project workspace.';
+        authModePrompt.textContent = isSigningUp ? 'Already have an account?' : 'New here?';
+        authModeToggle.textContent = isSigningUp ? 'Log in' : 'Sign up';
+        updateGoogleButtonLabel();
+        setAuthMessage('');
+    };
 
     const closeAuthentication = () => {
         accountWorkspace.hidden = true;
@@ -29,6 +58,7 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
     document.querySelectorAll('[data-open-auth]').forEach((button) => {
         button.addEventListener('click', () => {
             authTrigger = button;
+            setAuthMode(button.dataset.openAuth === 'signup' ? 'signup' : 'login');
             accountWorkspace.hidden = false;
             authPanel.hidden = false;
             authIntro.inert = true;
@@ -38,10 +68,8 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
     });
 
     closeAuthButton.addEventListener('click', closeAuthentication);
-    accountWorkspace.addEventListener('click', (event) => {
-        if (event.target === accountWorkspace && document.body.classList.contains('auth-open')) {
-            closeAuthentication();
-        }
+    authModeToggle.addEventListener('click', () => {
+        setAuthMode(authMode === 'signup' ? 'login' : 'signup');
     });
 
     document.addEventListener('keydown', (event) => {
@@ -54,8 +82,8 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
         }
 
         if (event.key === 'Tab') {
-            const firstControl = closeAuthButton;
-            const lastControl = googleButton.disabled ? closeAuthButton : googleButton;
+            const firstControl = googleButton.disabled ? authModeToggle : googleButton;
+            const lastControl = closeAuthButton;
 
             if (event.shiftKey && document.activeElement === firstControl) {
                 event.preventDefault();
@@ -66,11 +94,6 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
             }
         }
     });
-
-    const setAuthMessage = (message, isError = false) => {
-        formMessage.textContent = message;
-        formMessage.classList.toggle('is-error', isError);
-    };
 
     const setDashboardMessage = (message, isError = false) => {
         dashboardMessage.textContent = message;
@@ -90,7 +113,7 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
     googleButton.addEventListener('click', async () => {
         setAuthMessage('');
         googleButton.disabled = true;
-        googleButtonLabel.textContent = 'Connecting to Google...';
+        updateGoogleButtonLabel();
 
         try {
             const { error } = await signInWithGoogle();
@@ -104,7 +127,7 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
                 true,
             );
             googleButton.disabled = false;
-            googleButtonLabel.textContent = 'Continue with Google';
+            updateGoogleButtonLabel();
         }
     });
 
