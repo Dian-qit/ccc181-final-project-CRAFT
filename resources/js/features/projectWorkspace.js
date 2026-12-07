@@ -35,6 +35,7 @@ export const initializeProjectWorkspace = ({ onOpenProject }) => {
     let pendingProjectDeletion = null;
     let onProjectDeleted = null;
     let loadedProjects = [];
+    let projectLoadSequence = 0;
 
     const setDashboardMessage = (message, isError = false) => {
         dashboardMessage.textContent = message;
@@ -195,23 +196,38 @@ export const initializeProjectWorkspace = ({ onOpenProject }) => {
         return `${daysRemaining} ${daysRemaining === 1 ? 'day' : 'days'} left`;
     };
 
+    const renderProjects = (projects) => {
+        loadedProjects = projects;
+        projectCount.textContent = `${projects.length} ${projects.length === 1 ? 'project' : 'projects'}`;
+        emptyProjects.hidden = projects.length > 0;
+        projectsList.replaceChildren(...projects.map(createProjectCard));
+    };
+
     const loadProjects = async () => {
+        const sequence = ++projectLoadSequence;
+        const userId = currentUser?.id;
+
+        if (!userId) {
+            return false;
+        }
+
         setDashboardMessage('');
-        projectCount.textContent = '';
-        emptyProjects.hidden = true;
-        projectsList.replaceChildren();
-        loadedProjects = [];
 
         try {
             const projects = await fetchProjects();
-            loadedProjects = projects;
 
-            projectCount.textContent = `${projects.length} ${projects.length === 1 ? 'project' : 'projects'}`;
-            emptyProjects.hidden = projects.length > 0;
-            projectsList.replaceChildren(...projects.map(createProjectCard));
+            if (sequence !== projectLoadSequence || currentUser?.id !== userId) {
+                return false;
+            }
+
+            renderProjects(projects);
 
             return true;
         } catch (error) {
+            if (sequence !== projectLoadSequence || currentUser?.id !== userId) {
+                return false;
+            }
+
             setDashboardMessage(
                 error instanceof Error ? error.message : 'We could not load your projects. Please try again.',
                 true,
@@ -412,7 +428,16 @@ export const initializeProjectWorkspace = ({ onOpenProject }) => {
 
     return {
         setUser(user) {
+            projectLoadSequence += 1;
             currentUser = user;
+        },
+        setProjects(projects) {
+            projectLoadSequence += 1;
+
+            if (currentUser) {
+                setDashboardMessage('');
+                renderProjects(projects);
+            }
         },
         async openProjectById(projectId) {
             const project = loadedProjects.find((loadedProject) => loadedProject.id === projectId);
@@ -427,6 +452,7 @@ export const initializeProjectWorkspace = ({ onOpenProject }) => {
         loadProjects,
         requestProjectDeletion,
         clear() {
+            projectLoadSequence += 1;
             currentUser = null;
             loadedProjects = [];
             closeProjectPanels();

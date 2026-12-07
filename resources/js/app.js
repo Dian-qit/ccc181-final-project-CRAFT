@@ -23,11 +23,11 @@ if (document.querySelector('#google-auth-button')) {
     });
 
     initializeAuthentication({
-        onAuthenticated: async (user) => {
+        onAuthenticated: (user, initialProjects) => {
             tasks.setUser(user);
             projects.setUser(user);
             navigation.setUser(user);
-            await projects.loadProjects();
+            projects.setProjects(initialProjects);
         },
         onSignedOut: () => {
             navigation.clear();

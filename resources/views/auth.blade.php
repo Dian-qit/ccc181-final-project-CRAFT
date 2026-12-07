@@ -3,7 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#17201d">
+    <meta name="theme-color" content="#1c0c0f">
+    <meta name="description" content="A shared workspace for student group projects. Assign tasks, submit your work, and keep everyone on the same page with CRAFT.">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('craft-mark.svg') }}">
     <meta name="supabase-url" content="{{ config('services.supabase.url') }}">
     <meta name="supabase-anon-key" content="{{ config('services.supabase.anon_key') }}">
     <title>CRAFT | Collaborative work, made clear</title>
@@ -11,29 +13,64 @@
 </head>
 <body>
     <main class="auth-layout">
-        <section class="intro-panel" id="auth-intro" aria-labelledby="brand-name">
-            <a class="brand" href="{{ route('home') }}" aria-label="CRAFT home">
-                <span id="brand-name">CRAFT</span>
-            </a>
-            <div class="intro-copy">
-                <h1>Everyone knows what they own, and when it is due.</h1>
-                <p>A shared workspace for student group projects: assign tasks, attach proof of work, and follow up kindly before deadlines slip.</p>
+        <section class="landing-page" id="auth-intro" aria-labelledby="brand-name">
+            <div class="landing-hero">
+                <div class="landing-center">
+                    <img class="landing-mark" src="{{ asset('craft-mark.svg') }}" alt="" width="112" height="112">
+                    <h1 id="brand-name">CRAFT</h1>
+                    <ol class="landing-progress" aria-label="From assigned to done">
+                        <li><span aria-hidden="true"></span>Assigned</li>
+                        <li><span aria-hidden="true"></span>In progress</li>
+                        <li><span aria-hidden="true"></span>In review</li>
+                        <li class="is-done"><span aria-hidden="true"><svg class="ui-icon" focusable="false" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg></span>Done</li>
+                    </ol>
+                    <p class="landing-description">Everyone knows what they own, and when it is due.</p>
+                    <div class="landing-actions">
+                        <button class="landing-primary" type="button" data-open-auth>Get started</button>
+                        <button class="landing-secondary" type="button" data-open-auth>Log in</button>
+                    </div>
+                </div>
+
+                <aside class="landing-note note-task" aria-label="Example assigned task">
+                    <h2>Draft slides</h2>
+                    <div class="note-task-bottom"><span class="note-due">Due soon</span><span class="note-avatar">AN</span></div>
+                </aside>
+                <aside class="landing-note note-checklist" aria-label="Example task checklist">
+                    <h2>Checklist</h2>
+                    <ul>
+                        <li><span class="note-checkbox is-checked" aria-hidden="true"><svg class="ui-icon" focusable="false" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg></span>Outline<span class="sr-only">, completed</span></li>
+                        <li><span class="note-checkbox is-checked" aria-hidden="true"><svg class="ui-icon" focusable="false" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg></span>First draft<span class="sr-only">, completed</span></li>
+                        <li><span class="note-checkbox" aria-hidden="true"></span>Review<span class="sr-only">, pending</span></li>
+                    </ul>
+                </aside>
+                <aside class="landing-note note-checkin" aria-label="Example group check-in">
+                    <h2>Check-in</h2>
+                    <p>Hi! Just checking in on the presentation. Need anything?</p>
+                </aside>
+                <aside class="landing-note note-contribution" aria-label="Example project contributions">
+                    <h2>Contributions</h2>
+                    <div class="note-person"><span>Ana</span><strong>3 of 4</strong></div><div class="note-track"><span style="width:75%"></span></div>
+                    <div class="note-person"><span>Mark</span><strong>2 of 3</strong></div><div class="note-track"><span style="width:66.67%"></span></div>
+                </aside>
             </div>
-            <ul class="intro-features" aria-label="CRAFT features">
-                <li>Kanban and list views</li>
-                <li>Deliverables for every task</li>
-                <li>Friendly project activity</li>
-                <li>Leader and member roles</li>
-            </ul>
+
+            <section class="landing-features" id="how-it-works" aria-label="How CRAFT works">
+                <article><span class="landing-feature-icon"><svg class="ui-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></svg></span><h2>Assign</h2><p>Every task gets an owner and a due date.</p></article>
+                <article><span class="landing-feature-icon"><svg class="ui-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M5 17v4h14v-4" /></svg></span><h2>Submit</h2><p>Upload files or links as proof of work.</p></article>
+                <article><span class="landing-feature-icon"><svg class="ui-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7Zm4 11h4" /></svg></span><h2>Follow up</h2><p>Keep up with your group’s progress before deadlines slip.</p></article>
+            </section>
+            <footer class="landing-footer">CRAFT · A shared space for student projects.</footer>
         </section>
 
-        <section class="form-panel" aria-label="CRAFT account and project workspace">
-            <div class="form-wrap" id="auth-panel">
-                <h2>Welcome to CRAFT</h2>
+        <section class="form-panel" id="account-workspace" aria-label="CRAFT account and project workspace" hidden>
+            <div class="form-wrap" id="auth-panel" role="dialog" aria-modal="true" aria-labelledby="login-heading" hidden>
+                <button class="auth-close" id="close-auth" type="button" aria-label="Close sign in"><svg class="ui-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
+                <img class="auth-mark" src="{{ asset('craft-mark.svg') }}" alt="" width="56" height="56">
+                <h2 id="login-heading">Welcome to CRAFT</h2>
                 <p class="login-tagline">Projects, tasks, and deadlines in one place.</p>
 
                 <button class="google-button" id="google-auth-button" type="button">
-                    <span class="google-mark" aria-hidden="true">G</span>
+                    <svg class="google-mark" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path fill="currentColor" d="M21.6 12.2c0-.7-.1-1.4-.2-2.1H12v4h5.4a4.6 4.6 0 0 1-2 3v2.5h3.3c1.9-1.7 2.9-4.2 2.9-7.4ZM12 22c2.7 0 5-.9 6.7-2.4l-3.3-2.5c-.9.6-2 .9-3.4.9a6 6 0 0 1-5.6-4.1H3v2.6A10 10 0 0 0 12 22ZM6.4 13.9a6 6 0 0 1 0-3.8V7.5H3a10 10 0 0 0 0 9l3.4-2.6ZM12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A9.5 9.5 0 0 0 12 2a10 10 0 0 0-9 5.5l3.4 2.6A6 6 0 0 1 12 6Z" /></svg>
                     <span id="google-button-label">Continue with Google</span>
                 </button>
                 <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
@@ -46,7 +83,7 @@
 
             <div class="dashboard-wrap" id="dashboard-panel" hidden>
                 <header class="workspace-topbar">
-                    <a class="workspace-brand" href="{{ route('home') }}" aria-label="CRAFT home">CRAFT</a>
+                    <a class="workspace-brand" href="{{ route('home') }}" aria-label="CRAFT home"><img src="{{ asset('craft-mark.svg') }}" alt="" width="30" height="30">CRAFT</a>
                     <button class="signout-button" id="sign-out-button" type="button">Log out</button>
                 </header>
 
@@ -222,7 +259,7 @@
                                 <option value="in_progress">In progress</option>
                                 <option value="completed">Completed</option>
                             </select>
-                            <button class="new-task-button" id="new-task-toggle" type="button">+ New task</button>
+                            <button class="new-task-button" id="new-task-toggle" type="button"><svg class="ui-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>New task</button>
                         </div>
                     </div>
 

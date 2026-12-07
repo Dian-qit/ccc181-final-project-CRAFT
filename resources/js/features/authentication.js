@@ -2,6 +2,7 @@ import {
     getCurrentSession,
     signInWithGoogle,
     signOut,
+    fetchWorkspace,
 } from '../services/authService';
 
 export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
@@ -13,6 +14,58 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
     const formMessage = document.querySelector('#form-message');
     const dashboardMessage = document.querySelector('#dashboard-message');
     const signOutButton = document.querySelector('#sign-out-button');
+    const accountWorkspace = document.querySelector('#account-workspace');
+    const closeAuthButton = document.querySelector('#close-auth');
+    let authTrigger;
+
+    const closeAuthentication = () => {
+        accountWorkspace.hidden = true;
+        authPanel.hidden = true;
+        authIntro.inert = false;
+        document.body.classList.remove('auth-open');
+        authTrigger?.focus();
+    };
+
+    document.querySelectorAll('[data-open-auth]').forEach((button) => {
+        button.addEventListener('click', () => {
+            authTrigger = button;
+            accountWorkspace.hidden = false;
+            authPanel.hidden = false;
+            authIntro.inert = true;
+            document.body.classList.add('auth-open');
+            googleButton.focus();
+        });
+    });
+
+    closeAuthButton.addEventListener('click', closeAuthentication);
+    accountWorkspace.addEventListener('click', (event) => {
+        if (event.target === accountWorkspace && document.body.classList.contains('auth-open')) {
+            closeAuthentication();
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (!document.body.classList.contains('auth-open')) {
+            return;
+        }
+
+        if (event.key === 'Escape') {
+            closeAuthentication();
+        }
+
+        if (event.key === 'Tab') {
+            const firstControl = closeAuthButton;
+            const lastControl = googleButton.disabled ? closeAuthButton : googleButton;
+
+            if (event.shiftKey && document.activeElement === firstControl) {
+                event.preventDefault();
+                lastControl.focus();
+            } else if (!event.shiftKey && document.activeElement === lastControl) {
+                event.preventDefault();
+                firstControl.focus();
+            }
+        }
+    });
 
     const setAuthMessage = (message, isError = false) => {
         formMessage.textContent = message;
@@ -25,9 +78,12 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
     };
 
     const showDashboard = () => {
+        accountWorkspace.hidden = false;
         authPanel.hidden = true;
         authIntro.hidden = true;
+        authIntro.inert = false;
         dashboardPanel.hidden = false;
+        document.body.classList.remove('auth-open');
         document.body.classList.add('workspace-active');
     };
 
@@ -66,7 +122,8 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
             await onSignedOut();
             dashboardPanel.hidden = true;
             authIntro.hidden = false;
-            authPanel.hidden = false;
+            authPanel.hidden = true;
+            accountWorkspace.hidden = true;
             document.body.classList.remove('workspace-active');
             setAuthMessage('You are signed out.');
         } catch (error) {
@@ -88,8 +145,9 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
             }
 
             if (data.session) {
+                const { user, projects } = await fetchWorkspace();
                 showDashboard();
-                await onAuthenticated(data.session.user);
+                await onAuthenticated(user, projects);
             }
         } catch (error) {
             setAuthMessage(

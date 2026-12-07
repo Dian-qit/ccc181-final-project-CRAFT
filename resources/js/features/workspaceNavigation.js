@@ -1,4 +1,7 @@
 import { fetchWorkspaceTasks } from '../services/taskService';
+import { getWorkspaceVersion } from '../services/apiClient';
+
+const taskCacheLifetime = 30_000;
 
 const taskStatusLabels = {
     not_started: 'Not started',
@@ -45,6 +48,11 @@ export const initializeWorkspaceNavigation = ({ onCloseProject, onOpenTask }) =>
     let workspaceTasks = [];
     let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
     let taskLoadSequence = 0;
+    let tasksRequest = null;
+    let hasLoadedTasks = false;
+    let tasksLoadedAt = 0;
+    let loadedWorkspaceVersion = -1;
+    let activeView = 'projects';
 
     const setMessage = (element, message, isError = false) => {
         element.textContent = message;
@@ -189,46 +197,76 @@ export const initializeWorkspaceNavigation = ({ onCloseProject, onOpenTask }) =>
         calendarEmpty.hidden = workspaceTasks.some((task) => Boolean(task.due_date));
     };
 
-    const loadWorkspaceTasks = async () => {
+    const loadWorkspaceTasks = () => {
         if (!currentUser) {
             setMessage(tasksMessage, 'Sign in to see your tasks.', true);
             setMessage(calendarMessage, 'Sign in to see your calendar.', true);
             return;
         }
 
+        if (tasksRequest) {
+            return tasksRequest;
+        }
+
+        if (hasLoadedTasks
+            && loadedWorkspaceVersion === getWorkspaceVersion()
+            && Date.now() - tasksLoadedAt < taskCacheLifetime) {
+            return;
+        }
+
         const requestSequence = ++taskLoadSequence;
         const userId = currentUser.id;
-        workspaceTasks = [];
-        tasksList.replaceChildren();
-        calendarGrid.replaceChildren();
-        setMessage(tasksMessage, 'Loading your tasks...');
-        setMessage(calendarMessage, 'Loading your calendar...');
-        tasksEmpty.hidden = true;
-        calendarEmpty.hidden = true;
+        setMessage(tasksMessage, hasLoadedTasks ? 'Updating your tasks...' : 'Loading your tasks...');
+        setMessage(calendarMessage, hasLoadedTasks ? 'Updating your calendar...' : 'Loading your calendar...');
 
-        try {
-            const tasks = await fetchWorkspaceTasks(userId);
-
-            if (requestSequence !== taskLoadSequence || currentUser?.id !== userId) {
-                return;
-            }
-
-            workspaceTasks = tasks;
-            renderTasks();
+        if (!hasLoadedTasks) {
             renderCalendar();
-            setMessage(tasksMessage, '');
-            setMessage(calendarMessage, '');
-        } catch (error) {
-            if (requestSequence !== taskLoadSequence || currentUser?.id !== userId) {
-                return;
-            }
-
-            const message = error instanceof Error
-                ? `We could not load your tasks: ${error.message}`
-                : 'We could not load your tasks. Please try again.';
-            setMessage(tasksMessage, message, true);
-            setMessage(calendarMessage, message, true);
+            tasksEmpty.hidden = true;
+            calendarEmpty.hidden = true;
         }
+
+        tasksRequest = (async () => {
+            try {
+                while (requestSequence === taskLoadSequence && currentUser?.id === userId) {
+                    const workspaceVersion = getWorkspaceVersion();
+                    const tasks = await fetchWorkspaceTasks();
+
+                    if (requestSequence !== taskLoadSequence || currentUser?.id !== userId) {
+                        return;
+                    }
+
+                    if (workspaceVersion !== getWorkspaceVersion()) {
+                        continue;
+                    }
+
+                    workspaceTasks = tasks;
+                    hasLoadedTasks = true;
+                    tasksLoadedAt = Date.now();
+                    loadedWorkspaceVersion = workspaceVersion;
+                    renderTasks();
+                    renderCalendar();
+                    setMessage(tasksMessage, '');
+                    setMessage(calendarMessage, '');
+                    return;
+                }
+            } catch (error) {
+                if (requestSequence !== taskLoadSequence || currentUser?.id !== userId) {
+                    return;
+                }
+
+                const message = error instanceof Error
+                    ? `We could not load your tasks: ${error.message}`
+                    : 'We could not load your tasks. Please try again.';
+                setMessage(tasksMessage, message, true);
+                setMessage(calendarMessage, message, true);
+            } finally {
+                if (requestSequence === taskLoadSequence) {
+                    tasksRequest = null;
+                }
+            }
+        })();
+
+        return tasksRequest;
     };
 
     async function setView(view) {
@@ -237,6 +275,7 @@ export const initializeWorkspaceNavigation = ({ onCloseProject, onOpenTask }) =>
         projectDetailPanel.hidden = true;
         tasksView.hidden = view !== 'tasks';
         calendarView.hidden = view !== 'calendar';
+        activeView = view;
 
         for (const button of navigationButtons) {
             const isActive = button.dataset.workspaceView === view;
@@ -255,9 +294,7 @@ export const initializeWorkspaceNavigation = ({ onCloseProject, onOpenTask }) =>
     }
 
     for (const button of navigationButtons) {
-        button.addEventListener('click', () => {
-            void setView(button.dataset.workspaceView);
-        });
+        button.addEventListener('click', () => setView(button.dataset.workspaceView));
     }
 
     previousMonthButton.addEventListener('click', () => {
@@ -270,14 +307,29 @@ export const initializeWorkspaceNavigation = ({ onCloseProject, onOpenTask }) =>
         renderCalendar();
     });
 
+    window.addEventListener('focus', () => {
+        if (currentUser && activeView !== 'projects') {
+            void loadWorkspaceTasks();
+        }
+    });
+
     return {
         setUser(user) {
+            if (currentUser?.id !== user?.id) {
+                this.clear();
+            }
+
             currentUser = user;
         },
         clear() {
             taskLoadSequence += 1;
             currentUser = null;
             workspaceTasks = [];
+            tasksRequest = null;
+            hasLoadedTasks = false;
+            tasksLoadedAt = 0;
+            loadedWorkspaceVersion = -1;
+            calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
             tasksList.replaceChildren();
             calendarGrid.replaceChildren();
             tasksEmpty.hidden = true;

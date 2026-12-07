@@ -2,25 +2,22 @@
 
 namespace Tests\Feature;
 
-// use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    /**
-     * A basic test example.
-     */
     public function test_the_application_returns_a_successful_response(): void
     {
+        $this->withoutVite();
+        config(['services.supabase.url' => null, 'services.supabase.anon_key' => null]);
+
         $response = $this->get('/');
 
         $response->assertOk()
-            ->assertSee('Collaborative Responsibility and Assignment Follow-up Tool')
-            ->assertSee('Sign in to CRAFT')
-            ->assertSee('Create account')
+            ->assertSee('CRAFT | Collaborative work, made clear')
+            ->assertSee('Welcome to CRAFT')
             ->assertSee('Continue with Google')
-            ->assertSee('or continue with email')
-            ->assertSee('Your projects')
+            ->assertSee('My projects')
             ->assertSee('Create a project')
             ->assertSee('Join a project')
             ->assertSee('Project invite code')
@@ -28,7 +25,7 @@ class ExampleTest extends TestCase
             ->assertSee('Task title')
             ->assertSee('Assign to')
             ->assertSee('Not started')
-            ->assertSee('Project activity')
+            ->assertSee('Activity')
             ->assertSee('No activity yet');
     }
 }

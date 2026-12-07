@@ -1,4 +1,9 @@
 import { getSupabaseClient } from './supabaseClient';
+import { apiData } from './apiClient';
+
+export const verifyCurrentSession = () => apiData('/session');
+
+export const fetchWorkspace = () => apiData('/workspace');
 
 export const signInWithGoogle = () => {
     return getSupabaseClient().auth.signInWithOAuth({
