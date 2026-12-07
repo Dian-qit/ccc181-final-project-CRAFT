@@ -21,7 +21,7 @@
                     <ol class="landing-progress" aria-label="From assigned to done">
                         <li><span aria-hidden="true"></span>Assigned</li>
                         <li><span aria-hidden="true"></span>In progress</li>
-                        <li><span aria-hidden="true"></span>In review</li>
+                        <li><span aria-hidden="true"></span>Needs help</li>
                         <li class="is-done"><span aria-hidden="true"><svg class="ui-icon" focusable="false" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg></span>Done</li>
                     </ol>
                     <p class="landing-description">Everyone knows what they own, and when it is due.</p>
@@ -30,28 +30,6 @@
                         <button class="landing-secondary" type="button" data-open-auth>Log in</button>
                     </div>
                 </div>
-
-                <aside class="landing-note note-task" aria-label="Example assigned task">
-                    <h2>Draft slides</h2>
-                    <div class="note-task-bottom"><span class="note-due">Due soon</span><span class="note-avatar">AN</span></div>
-                </aside>
-                <aside class="landing-note note-checklist" aria-label="Example task checklist">
-                    <h2>Checklist</h2>
-                    <ul>
-                        <li><span class="note-checkbox is-checked" aria-hidden="true"><svg class="ui-icon" focusable="false" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg></span>Outline<span class="sr-only">, completed</span></li>
-                        <li><span class="note-checkbox is-checked" aria-hidden="true"><svg class="ui-icon" focusable="false" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg></span>First draft<span class="sr-only">, completed</span></li>
-                        <li><span class="note-checkbox" aria-hidden="true"></span>Review<span class="sr-only">, pending</span></li>
-                    </ul>
-                </aside>
-                <aside class="landing-note note-checkin" aria-label="Example group check-in">
-                    <h2>Check-in</h2>
-                    <p>Hi! Just checking in on the presentation. Need anything?</p>
-                </aside>
-                <aside class="landing-note note-contribution" aria-label="Example project contributions">
-                    <h2>Contributions</h2>
-                    <div class="note-person"><span>Ana</span><strong>3 of 4</strong></div><div class="note-track"><span style="width:75%"></span></div>
-                    <div class="note-person"><span>Mark</span><strong>2 of 3</strong></div><div class="note-track"><span style="width:66.67%"></span></div>
-                </aside>
             </div>
 
             <section class="landing-features" id="how-it-works" aria-label="How CRAFT works">
