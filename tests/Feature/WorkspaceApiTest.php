@@ -80,6 +80,55 @@ class WorkspaceApiTest extends TestCase
             && $request->hasHeader('apikey', 'public-test-key'));
     }
 
+    public function test_project_rosters_include_signed_avatars_with_one_batch_for_repeated_members(): void
+    {
+        $firstPath = self::UserId.'/avatar';
+        $secondPath = self::OtherUserId.'/avatar';
+        $members = [
+            ['user_id' => self::UserId, 'profiles' => ['full_name' => 'Student Example', 'avatar_path' => $firstPath]],
+            ['user_id' => self::OtherUserId, 'profiles' => ['full_name' => 'Teammate', 'avatar_path' => $secondPath]],
+            ['user_id' => 'no-photo', 'profiles' => ['full_name' => 'No Photo', 'avatar_path' => null]],
+        ];
+        $this->fakeWorkspace([
+            'https://supabase.example/rest/v1/projects*' => Http::response([
+                ['id' => self::ProjectId, 'project_members' => $members],
+                ['id' => 'second-project', 'project_members' => $members],
+            ]),
+            'https://supabase.example/storage/v1/object/sign/*' => Http::response([
+                ['path' => $firstPath, 'signedURL' => '/object/sign/first?token=photo', 'error' => null],
+                ['path' => $secondPath, 'signedURL' => null, 'error' => 'Object not found'],
+            ]),
+        ]);
+
+        $this->withToken('user-token')->getJson('/api/v1/projects')->assertOk()
+            ->assertJsonPath('data.0.project_members.0.profiles.avatar_url', 'https://supabase.example/storage/v1/object/sign/first?token=photo')
+            ->assertJsonPath('data.1.project_members.0.profiles.avatar_url', 'https://supabase.example/storage/v1/object/sign/first?token=photo')
+            ->assertJsonPath('data.0.project_members.1.profiles.avatar_url', null)
+            ->assertJsonPath('data.0.project_members.2.profiles.avatar_url', null);
+
+        Http::assertSent(fn (OutgoingRequest $request): bool => str_ends_with($request->url(), '/object/sign/craft-profile-avatars')
+            && $request->hasHeader('Authorization', 'Bearer user-token')
+            && $request->data() === ['expiresIn' => 3600, 'paths' => [$firstPath, $secondPath]]);
+        Http::assertSentCount(3);
+    }
+
+    public function test_avatar_storage_outages_do_not_prevent_reading_project_members(): void
+    {
+        $this->fakeWorkspace([
+            'https://supabase.example/rest/v1/projects*' => Http::response([[
+                'id' => self::ProjectId,
+                'project_members' => [['user_id' => self::UserId, 'profiles' => [
+                    'full_name' => 'Student Example', 'avatar_path' => self::UserId.'/avatar',
+                ]]],
+            ]]),
+            'https://supabase.example/storage/v1/object/sign/*' => Http::response([], 503),
+        ]);
+
+        $this->withToken('user-token')->getJson('/api/v1/projects')->assertOk()
+            ->assertJsonPath('data.0.project_members.0.profiles.full_name', 'Student Example')
+            ->assertJsonPath('data.0.project_members.0.profiles.avatar_url', null);
+    }
+
     public function test_workspace_returns_the_verified_user_and_projects_with_one_authentication_check(): void
     {
         $this->fakeWorkspace();

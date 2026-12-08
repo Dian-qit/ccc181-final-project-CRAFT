@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class ProfileService
 {
@@ -58,6 +59,35 @@ class ProfileService
         ]);
 
         return $this->withAvatarUrl($this->supabase->rpc('set_my_profile_avatar', ['input_avatar_path' => null]));
+    }
+
+    /**
+     * @param  list<string>  $paths
+     * @return array<string, string>
+     */
+    public function avatarUrls(array $paths): array
+    {
+        $urls = [];
+
+        foreach (array_chunk(array_values(array_unique($paths)), 100) as $batch) {
+            try {
+                $response = $this->supabase->send('POST', '/storage/v1/object/sign/'.config('services.supabase.avatar_bucket'), [
+                    'json' => ['expiresIn' => 3600, 'paths' => $batch],
+                ]);
+            } catch (HttpExceptionInterface $exception) {
+                report($exception);
+
+                continue;
+            }
+
+            foreach ($response ?? [] as $result) {
+                if (empty($result['error']) && ! empty($result['path']) && ! empty($result['signedURL'])) {
+                    $urls[$result['path']] = $this->supabase->storageUrl($result['signedURL']);
+                }
+            }
+        }
+
+        return $urls;
     }
 
     /**

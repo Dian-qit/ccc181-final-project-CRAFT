@@ -32,6 +32,8 @@ export const getWorkspaceElements = () => ({
     newTaskToggle: document.querySelector('#new-task-toggle'),
     taskFormTitle: document.querySelector('#task-form-title'),
     taskForm: document.querySelector('#task-form'),
+    taskProjectField: document.querySelector('#task-project-field'),
+    taskProjectInput: document.querySelector('#task-project'),
     taskTitleInput: document.querySelector('#task-title'),
     taskDueDateInput: document.querySelector('#task-due-date'),
     taskDescriptionInput: document.querySelector('#task-description'),

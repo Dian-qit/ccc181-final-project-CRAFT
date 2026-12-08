@@ -4,6 +4,9 @@ import { initializeTaskWorkspace } from './features/taskWorkspace';
 import { initializeWorkspaceNavigation } from './features/workspaceNavigation';
 import { createWorkspaceRealtime } from './features/workspaceRealtime';
 import { initializeAccountOptions } from './features/accountOptions';
+import { initializeTheme } from './features/theme';
+
+initializeTheme();
 
 if (document.querySelector('#google-auth-button')) {
     let projects;
@@ -13,6 +16,7 @@ if (document.querySelector('#google-auth-button')) {
             projects.requestProjectDeletion(project, onDeleted);
         },
         onProjectsChanged: () => projects.loadProjects(),
+        onTaskSaved: () => Promise.all([navigation.refresh(), projects.loadProjects()]),
     });
     projects = initializeProjectWorkspace({
         onOpenProject: tasks.openProject,
@@ -23,6 +27,7 @@ if (document.querySelector('#google-auth-button')) {
     });
     const navigation = initializeWorkspaceNavigation({
         onCloseProject: tasks.closeProject,
+        onCreateTask: (dueDate) => tasks.openCalendarTaskForm(dueDate),
         onOpenTask: async (projectId, taskId) => {
             const openedProject = await projects.openProjectById(projectId);
             return openedProject && tasks.openTask(taskId);

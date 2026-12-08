@@ -1,7 +1,7 @@
 import { saveProjectTask } from '../../services/taskService';
 
 export const bindTaskEvents = (context) => {
-    const { elements, state, actions } = context;
+    const { elements, state, actions, callbacks } = context;
 
     elements.backToProjects.addEventListener('click', actions.closeProject);
     elements.closeTaskDetailsButton.addEventListener('click', actions.closeTaskDetails);
@@ -70,13 +70,19 @@ export const bindTaskEvents = (context) => {
     });
 
     elements.taskStatusFilter.addEventListener('change', actions.renderTasks);
+    elements.taskProjectInput.addEventListener('change', () => {
+        state.taskFormProject = state.taskFormProjects.find((project) => project.id === elements.taskProjectInput.value) ?? null;
+        actions.populateAssigneeOptions(state.taskFormProject ?? {}, [state.currentUser.id]);
+        actions.setTaskFormMessage('');
+    });
 
     elements.taskForm.addEventListener('submit', async (event) => {
         event.preventDefault();
         const title = elements.taskTitleInput.value.trim();
+        const project = elements.taskProjectField.hidden ? state.selectedProject : state.taskFormProject;
 
-        if (!state.selectedProject || !title) {
-            actions.setTaskFormMessage('Enter a task title before saving.', true);
+        if (!project || !title) {
+            actions.setTaskFormMessage(!project ? 'Choose a project before saving.' : 'Enter a task title before saving.', true);
             return;
         }
 
@@ -89,7 +95,7 @@ export const bindTaskEvents = (context) => {
         try {
             const { error } = await saveProjectTask({
                 id: taskId,
-                projectId: state.selectedProject.id,
+                projectId: project.id,
                 title,
                 description: elements.taskDescriptionInput.value,
                 dueDate: elements.taskDueDateInput.value || null,
@@ -106,10 +112,13 @@ export const bindTaskEvents = (context) => {
 
             actions.closeTaskForm();
 
-            if (await actions.loadTasks()) {
-                actions.setTaskMessage(successMessage);
+            if (state.selectedProject?.id === project.id) {
+                if (await actions.loadTasks()) {
+                    actions.setTaskMessage(successMessage);
+                }
+                await actions.loadActivity();
             }
-            await actions.loadActivity();
+            await callbacks.onTaskSaved?.();
         } catch (error) {
             actions.setTaskFormMessage(
                 error instanceof Error ? error.message : 'We could not save that task. Please try again.',

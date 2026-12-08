@@ -1,9 +1,20 @@
-import { formatDeadline, getProfileName } from '../../utils/format';
+import { formatDeadline } from '../../utils/format';
 import { taskStatusLabels } from './taskLabels';
+import { createProfileIdentity } from '../../utils/avatar';
 
 export const createTaskRendering = (context) => {
     const { elements, state, actions } = context;
     let detailsRefreshPending = false;
+
+    const createAssigneeList = (assignees) => {
+        const list = document.createElement('span');
+        list.className = 'task-assignee-list';
+        for (const assignment of assignees) {
+            const member = state.selectedProject?.project_members?.find(({ user_id }) => user_id === assignment.user_id);
+            list.append(createProfileIdentity(member?.profiles ?? assignment.profiles));
+        }
+        return list;
+    };
 
     const hasSubmissionDraft = () => {
         const activeElement = document.activeElement;
@@ -185,7 +196,9 @@ export const createTaskRendering = (context) => {
         if (assignees.length > 0) {
             const assigneeNames = document.createElement('p');
             assigneeNames.className = 'task-card-assignees';
-            assigneeNames.textContent = `Assigned to ${assignees.map((assignment) => getProfileName(assignment.profiles)).join(', ')}`;
+            const label = document.createElement('span');
+            label.textContent = 'Assigned to ';
+            assigneeNames.append(label, createAssigneeList(assignees));
             card.append(assigneeNames);
         }
 
@@ -221,9 +234,11 @@ export const createTaskRendering = (context) => {
 
         const assignedCell = document.createElement('td');
         const assignees = task.task_assignees ?? [];
-        assignedCell.textContent = assignees.length > 0
-            ? assignees.map((assignment) => getProfileName(assignment.profiles)).join(', ')
-            : 'Unassigned';
+        if (assignees.length > 0) {
+            assignedCell.append(createAssigneeList(assignees));
+        } else {
+            assignedCell.textContent = 'Unassigned';
+        }
 
         const statusCell = document.createElement('td');
         statusCell.append(createTaskStatusControl(task));

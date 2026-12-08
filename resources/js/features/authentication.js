@@ -99,8 +99,10 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
         }
 
         if (event.key === 'Tab') {
-            const firstControl = setupUser ? setupFirstName : googleButton.disabled ? authModeToggle : googleButton;
-            const lastControl = setupUser ? setupSignOut : closeAuthButton;
+            const controls = [...authPanel.querySelectorAll('button:not(:disabled), input:not(:disabled)')]
+                .filter((control) => !control.closest('[hidden]'));
+            const firstControl = controls[0];
+            const lastControl = controls.at(-1);
 
             if (event.shiftKey && document.activeElement === firstControl) {
                 event.preventDefault();

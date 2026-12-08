@@ -71,7 +71,7 @@ const projectActivityFor = (title) => [{
 
 let fixtureSequence = 0;
 
-const workspaceFixture = async (context, responder) => {
+const workspaceFixture = async (context, responder, callbacks = {}) => {
     const supabaseUrl = `https://workspace-test-${++fixtureSequence}.supabase.example`;
     const html = await readFile(new URL('../../resources/views/auth.blade.php', import.meta.url), 'utf8');
     const elements = new Map([...html.matchAll(/id="([^"]+)"/g)].map((match) => [match[1], new Element()]));
@@ -136,18 +136,21 @@ const workspaceFixture = async (context, responder) => {
     await supabase.auth.stopAutoRefresh();
     supabase.auth.getSession = async () => ({ data: { session: { access_token: 'user-token' } }, error: null });
     const { initializeTaskWorkspace } = await server.ssrLoadModule('/resources/js/features/taskWorkspace.js');
-    const workspace = initializeTaskWorkspace();
+    const workspace = initializeTaskWorkspace(callbacks);
     workspace.setUser({ id: 'student' });
 
     return { workspace, elements, server, supabaseUrl };
 };
 
-const navigationFixture = async (context, responder) => {
-    const fixture = await workspaceFixture(context, responder);
+const navigationFixture = async (context, responder, callbacks = {}) => {
+    let navigation;
+    const fixture = await workspaceFixture(context, responder, { onTaskSaved: () => navigation.refresh() });
     const { initializeWorkspaceNavigation } = await fixture.server.ssrLoadModule('/resources/js/features/workspaceNavigation.js');
-    const navigation = initializeWorkspaceNavigation({
+    navigation = initializeWorkspaceNavigation({
         onCloseProject: fixture.workspace.closeProject,
         onOpenTask: async () => true,
+        onCreateTask: fixture.workspace.openCalendarTaskForm,
+        ...callbacks,
     });
     navigation.setUser({ id: 'student' });
 
@@ -178,6 +181,196 @@ test('tasks and calendar share cached data and preserve the selected month acros
     assert.equal(elements.get('calendar-month-label').textContent, selectedMonth);
     assert.equal(elements.get('workspace-calendar-view').hidden, false);
     assert.equal(elements.get('workspace-tasks-view').hidden, true);
+});
+
+test('calendar dates open task creation with the exact local date including adjacent months', async (context) => {
+    const { workspace, elements, showView } = await navigationFixture(context, () => []);
+    workspace.reconcileProjects([project('alpha', 'Calendar project')]);
+    await showView('calendar');
+    const cells = elements.get('workspace-calendar-grid').children.slice(7);
+
+    for (const cell of [cells[0], cells[15], cells.at(-1)]) {
+        cell.children[0].listeners.get('click')[0]();
+
+        assert.equal(elements.get('task-form-dialog').open, true);
+        assert.equal(elements.get('task-due-date').value, cell.dataset.date);
+        assert.equal(elements.get('task-project').value, 'alpha');
+        assert.equal(elements.get('workspace-calendar-view').hidden, false);
+        assert.equal(elements.get('assignee-options').children[0].children[0].checked, true);
+        elements.get('cancel-task-form').listeners.get('click')[0]();
+    }
+});
+
+test('busy calendar dates retain every clickable task and background clicks create a task', async (context) => {
+    const dueDate = new Date().toLocaleDateString('en-CA');
+    const tasks = Array.from({ length: 12 }, (_, index) => ({
+        ...taskFor('alpha', `Scheduled task ${index + 1}`), id: `task-${index + 1}`, due_date: dueDate,
+    }));
+    const openedTasks = [];
+    const createdDates = [];
+    const { elements, showView } = await navigationFixture(context, () => tasks, {
+        onOpenTask: async (...args) => { openedTasks.push(args); return true; },
+        onCreateTask: (date) => createdDates.push(date),
+    });
+    await showView('calendar');
+    const cell = elements.get('workspace-calendar-grid').children.find((day) => day.dataset.date === dueDate);
+    const taskList = cell.children[1];
+    const lastTask = taskList.children.at(-1);
+
+    assert.equal(taskList.children.length, 12);
+    cell.listeners.get('click')[0]({ target: lastTask });
+    lastTask.listeners.get('click')[0]();
+    await new Promise(setImmediate);
+
+    assert.deepEqual(openedTasks, [['alpha', 'task-12']]);
+    assert.deepEqual(createdDates, []);
+    cell.listeners.get('click')[0]({ target: cell });
+    cell.listeners.get('click')[0]({ target: taskList });
+    assert.deepEqual(createdDates, [dueDate]);
+});
+
+test('saving a calendar task refreshes its date immediately without changing the displayed month', async (context) => {
+    let savedTask;
+    const { workspace, elements, showView } = await navigationFixture(context, (url, options) => {
+        if (options.method === 'POST') {
+            const body = JSON.parse(options.body);
+            savedTask = { ...taskFor('alpha', body.title), due_date: body.due_date };
+            return savedTask.id;
+        }
+        return savedTask ? [savedTask] : [];
+    });
+    workspace.reconcileProjects([project('alpha', 'Calendar project')]);
+    await showView('calendar');
+    elements.get('calendar-next').listeners.get('click')[0]();
+    const month = elements.get('calendar-month-label').textContent;
+    const cell = elements.get('workspace-calendar-grid').children[20];
+    cell.children[0].listeners.get('click')[0]();
+    elements.get('task-title').value = 'New scheduled task';
+
+    await elements.get('task-form').listeners.get('submit')[0]({ preventDefault() {} });
+
+    const updatedCell = elements.get('workspace-calendar-grid').children.find((day) => day.dataset.date === cell.dataset.date);
+    assert.match(updatedCell.textContent, /New scheduled task/);
+    assert.equal(elements.get('calendar-month-label').textContent, month);
+    assert.equal(elements.get('workspace-calendar-view').hidden, false);
+    assert.equal(elements.get('task-form-dialog').open, false);
+});
+
+test('calendar creation uses the chosen project and date and clears assignees from another project', async (context) => {
+    const writes = [];
+    const { workspace, elements, showView } = await navigationFixture(context, (url, options) => {
+        if (options.method === 'POST') { writes.push({ url, body: JSON.parse(options.body) }); return 'new-task'; }
+        return [];
+    });
+    const beta = project('beta', 'Second project');
+    beta.project_members.push({ user_id: 'teammate', profiles: { full_name: 'Teammate' } });
+    workspace.reconcileProjects([project('alpha', 'First project'), beta]);
+    await showView('calendar');
+    const cell = elements.get('workspace-calendar-grid').children[20];
+    cell.children[0].listeners.get('click')[0]();
+    const projectInput = elements.get('task-project');
+    elements.get('task-title').value = 'Calendar assignment';
+    await elements.get('task-form').listeners.get('submit')[0]({ preventDefault() {} });
+    assert.equal(writes.length, 0);
+    assert.equal(elements.get('task-form-message').textContent, 'Choose a project before saving.');
+    projectInput.value = 'beta';
+    projectInput.listeners.get('change')[0]();
+    elements.get('assignee-options').children[1].children[0].checked = true;
+    projectInput.value = 'alpha';
+    projectInput.listeners.get('change')[0]();
+    const assignees = elements.get('assignee-options');
+    assignees.querySelectorAll = () => assignees.children.map((label) => label.children[0]).filter((input) => input.checked);
+
+    await elements.get('task-form').listeners.get('submit')[0]({ preventDefault() {} });
+
+    assert.deepEqual(writes, [{ url: '/api/v1/projects/alpha/tasks', body: {
+        title: 'Calendar assignment', description: '', due_date: cell.dataset.date, status: 'not_started', assignee_ids: ['student'],
+    } }]);
+    assert.equal(elements.get('task-form-dialog').open, false);
+    assert.equal(elements.get('workspace-calendar-view').hidden, false);
+});
+
+test('calendar creation explains missing projects and cannot reuse a signed-out account', async (context) => {
+    const { workspace, elements, showView } = await navigationFixture(context, () => []);
+    await showView('calendar');
+    workspace.openCalendarTaskForm('2026-12-15');
+    assert.equal(elements.get('save-task-button').disabled, true);
+    assert.equal(elements.get('task-form-message').textContent, 'Create or join a project before adding a task.');
+    workspace.reconcileProjects([project('alpha', 'Private project')]);
+    workspace.openCalendarTaskForm('2026-12-15');
+    assert.equal(elements.get('save-task-button').disabled, false);
+    workspace.reconcileProjects([]);
+    assert.equal(elements.get('task-form-dialog').open, false);
+    workspace.setUser(null);
+
+    workspace.openCalendarTaskForm('2026-12-16');
+
+    assert.equal(elements.get('task-form-dialog').open, false);
+});
+
+test('failed calendar task creation preserves the date and draft for retry', async (context) => {
+    const { workspace, elements, showView } = await navigationFixture(context, (url, options) => {
+        if (options.method === 'POST') { return new Response(JSON.stringify({ message: 'Please try again' }), { status: 503 }); }
+        return [];
+    });
+    workspace.reconcileProjects([project('alpha', 'Calendar project')]);
+    await showView('calendar');
+    workspace.openCalendarTaskForm('2026-12-18');
+    elements.get('task-title').value = 'Keep my draft';
+
+    await elements.get('task-form').listeners.get('submit')[0]({ preventDefault() {} });
+
+    assert.equal(elements.get('task-form-dialog').open, true);
+    assert.equal(elements.get('task-title').value, 'Keep my draft');
+    assert.equal(elements.get('task-due-date').value, '2026-12-18');
+    assert.equal(elements.get('task-form-message').textContent, 'Please try again');
+    assert.equal(elements.get('save-task-button').disabled, false);
+});
+
+test('members and task assignees show roster photos with names and initials for missing photos', async (context) => {
+    const { workspace, elements } = await workspaceFixture(context, () => [taskFor('alpha', 'Assigned report')]);
+    const team = project('alpha', 'Avatar project');
+    team.project_members[0].profiles = { full_name: 'Ada Lovelace', avatar_url: 'https://supabase.example/avatar?token=photo' };
+    team.project_members.push({ user_id: 'teammate', role: 'member', profiles: { full_name: 'Linus Torvalds' } });
+
+    await workspace.openProject(team);
+
+    const members = elements.get('manage-members-list').children;
+    const firstIdentity = members[0].children[0].children[0];
+    assert.equal(firstIdentity.children[0].children[0].src, 'https://supabase.example/avatar?token=photo');
+    assert.match(firstIdentity.textContent, /Ada Lovelace/);
+    assert.equal(members[1].children[0].children[0].children[0].textContent, 'LT');
+    const taskIdentity = elements.get('manage-tasks-table-body').children[0].children[1].children[0].children[0];
+    assert.equal(taskIdentity.children[0].children[0].src, 'https://supabase.example/avatar?token=photo');
+    assert.match(taskIdentity.textContent, /Ada Lovelace/);
+    const options = elements.get('assignee-options').children;
+    assert.equal(options[0].children[1].children[0].src, 'https://supabase.example/avatar?token=photo');
+    assert.equal(options[1].children[1].textContent, 'LT');
+
+    team.project_members[0].profiles.avatar_url = 'https://supabase.example/avatar?token=updated';
+    workspace.reconcileProjects([team]);
+    const refreshed = elements.get('manage-tasks-table-body').children[0].children[1].children[0].children[0];
+    assert.equal(refreshed.children[0].children[0].src, 'https://supabase.example/avatar?token=updated');
+});
+
+test('broken avatars show initials and an older failed photo cannot erase a new photo', async (context) => {
+    const { server } = await workspaceFixture(context, () => []);
+    const { renderAvatar, createProfileIdentity } = await server.ssrLoadModule('/resources/js/utils/avatar.js');
+    const target = new Element();
+    renderAvatar(target, 'Ada Lovelace', 'https://supabase.example/old-photo');
+    const oldPhoto = target.children[0];
+    renderAvatar(target, 'Grace Hopper', 'https://supabase.example/new-photo');
+    const newPhoto = target.children[0];
+
+    oldPhoto.listeners.get('error')[0]();
+    assert.equal(target.children[0], newPhoto);
+    newPhoto.listeners.get('error')[0]();
+    assert.equal(target.textContent, 'GH');
+    assert.equal(target.children.length, 0);
+    const identity = createProfileIdentity([{ full_name: '<img src=x onerror=alert(1)>' }]);
+    assert.equal(identity.children[1].ownText, '<img src=x onerror=alert(1)>');
+    assert.equal(identity.children[1].children.length, 0);
+    assert.equal(createProfileIdentity(null).children[0].textContent, 'TM');
 });
 
 test('switching views during an initial load shares one in-flight request', async (context) => {

@@ -1,9 +1,19 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="dark">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#1c0c0f">
+    <script>
+        try {
+            if (localStorage.getItem('craft-theme') === 'light') {
+                document.documentElement.dataset.theme = 'light';
+                document.querySelector('meta[name="theme-color"]').content = '#f3eae3';
+            }
+        } catch {
+            // Use the default dark theme when browser storage is unavailable.
+        }
+    </script>
     <meta name="description" content="A shared workspace for student group projects. Assign tasks, submit your work, and keep everyone on the same page with CRAFT.">
     <link rel="icon" type="image/svg+xml" href="{{ asset('craft-mark.svg') }}">
     <meta name="supabase-url" content="{{ config('services.supabase.url') }}">
@@ -14,6 +24,7 @@
 <body>
     <main class="auth-layout">
         <section class="landing-page" id="auth-intro" aria-labelledby="brand-name">
+            <x-theme-toggle class="landing-theme-toggle" />
             <span class="landing-eyebrow">MSU-IIT · STUDENT WORKSPACE</span>
             <div class="landing-hero">
                 <div class="landing-mark"><svg width="120" height="120" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M42 49 C28 54 14 47 14 33 L14 14 L25 22 Q32 19.5 39 22 L50 14 L50 35"/><path d="M25 35 L30 40 L39 30"/></g></svg></div>
@@ -80,21 +91,25 @@
                     </form>
                     <button class="auth-back" id="profile-setup-signout" type="button">Log out</button>
                 </section>
+                <x-theme-toggle class="auth-theme-toggle" />
             </div>
 
             <div class="dashboard-wrap" id="dashboard-panel" hidden>
                 <header class="workspace-topbar">
-                    <a class="workspace-brand" href="{{ route('home') }}" aria-label="CRAFT home"><img src="{{ asset('craft-mark.svg') }}" alt="" width="30" height="30">CRAFT</a>
-                    <details class="account-dropdown" id="account-menu">
-                        <summary class="account-trigger" id="account-menu-trigger" aria-label="Account options" aria-haspopup="menu"><span class="account-avatar" id="account-avatar" aria-hidden="true"></span><span id="account-name">Account</span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></summary>
-                        <div class="account-menu" role="menu" aria-label="Account options">
-                            <div class="account-current"><span class="account-avatar account-avatar-large" id="account-menu-avatar" aria-hidden="true"></span><div><strong id="account-menu-name"></strong><small id="account-menu-email"></small><span class="account-student-badge">MSU-IIT student</span></div></div>
-                            <button class="account-menu-item" id="view-profile-button" role="menuitem" type="button">View profile</button>
-                            <button class="account-menu-item" id="switch-account-button" role="menuitem" type="button">Switch Google account</button>
-                            <button class="account-menu-item" id="sign-out-button" role="menuitem" type="button">Log out</button>
-                            <p class="form-message" id="account-menu-message" role="status" aria-live="polite"></p>
-                        </div>
-                    </details>
+                    <a class="workspace-brand" href="{{ route('home') }}" aria-label="CRAFT home"><svg width="30" height="30" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M83 54V15L62 31a42 42 0 0 0-25 0L16 15v38c0 27 22 40 51 30"/><path d="m38 55 11 11 19-21"/></svg>CRAFT</a>
+                    <div class="workspace-topbar-actions">
+                        <x-theme-toggle />
+                        <details class="account-dropdown" id="account-menu">
+                            <summary class="account-trigger" id="account-menu-trigger" aria-label="Account options" aria-haspopup="menu"><span class="account-avatar" id="account-avatar" aria-hidden="true"></span><span id="account-name">Account</span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></summary>
+                            <div class="account-menu" role="menu" aria-label="Account options">
+                                <div class="account-current"><span class="account-avatar account-avatar-large" id="account-menu-avatar" aria-hidden="true"></span><div><strong id="account-menu-name"></strong><small id="account-menu-email"></small><span class="account-student-badge">MSU-IIT student</span></div></div>
+                                <button class="account-menu-item" id="view-profile-button" role="menuitem" type="button">View profile</button>
+                                <button class="account-menu-item" id="switch-account-button" role="menuitem" type="button">Switch Google account</button>
+                                <button class="account-menu-item" id="sign-out-button" role="menuitem" type="button">Log out</button>
+                                <p class="form-message" id="account-menu-message" role="status" aria-live="polite"></p>
+                            </div>
+                        </details>
+                    </div>
                 </header>
 
                 <dialog class="profile-dialog" id="profile-dialog" aria-labelledby="profile-heading">
@@ -325,53 +340,6 @@
                     </div>
                     </section>
 
-                    <dialog class="task-form-dialog" id="task-form-dialog" aria-labelledby="task-form-title">
-                        <div class="task-form-dialog-content">
-                            <button class="task-management-close" id="close-task-form" type="button" aria-label="Close task form">
-                                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
-                            </button>
-                            <section class="project-form-card task-form-card">
-                                <h3 id="task-form-title">Create a task</h3>
-                                <p class="task-form-message" id="task-form-message" role="status" aria-live="polite"></p>
-                                <form id="task-form">
-                                    <div class="project-field-grid">
-                                        <div class="field-group">
-                                            <label for="task-title">Task title</label>
-                                            <input id="task-title" name="title" type="text" maxlength="160" placeholder="e.g. Draft the project outline" required>
-                                        </div>
-                                        <div class="field-group">
-                                            <label for="task-due-date">Due date <span class="optional-label">Optional</span></label>
-                                            <input id="task-due-date" name="dueDate" type="date">
-                                        </div>
-                                    </div>
-                                    <div class="field-group">
-                                        <label for="task-description">Description <span class="optional-label">Optional</span></label>
-                                        <textarea id="task-description" name="description" rows="3" maxlength="4000" placeholder="Add helpful context or acceptance criteria"></textarea>
-                                    </div>
-                                    <div class="field-group">
-                                        <label for="task-status">Status</label>
-                                        <select id="task-status" name="status">
-                                            <option value="not_started">Not started</option>
-                                            <option value="in_progress">In progress</option>
-                                            <option value="completed">Completed</option>
-                                        </select>
-                                    </div>
-                                    <fieldset class="assignee-fieldset">
-                                        <legend>Assign to <span class="optional-label">Optional</span></legend>
-                                        <div class="assignee-options" id="assignee-options"></div>
-                                    </fieldset>
-                                    <div class="project-form-actions">
-                                        <button class="submit-button" id="save-task-button" type="submit">
-                                            <span id="save-task-label">Create task</span>
-                                            <svg class="button-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
-                                        </button>
-                                        <button class="text-button" id="cancel-task-form" type="button">Cancel</button>
-                                    </div>
-                                </form>
-                            </section>
-                        </div>
-                    </dialog>
-
                     <dialog class="task-delete-dialog" id="task-delete-dialog" aria-labelledby="task-delete-heading">
                         <div class="task-delete-dialog-content">
                             <button class="task-management-close" id="close-task-delete" type="button" aria-label="Cancel task deletion">
@@ -509,6 +477,57 @@
                         </div>
                     </div>
                 </section>
+                <dialog class="task-form-dialog" id="task-form-dialog" aria-labelledby="task-form-title">
+                    <div class="task-form-dialog-content">
+                        <button class="task-management-close" id="close-task-form" type="button" aria-label="Close task form">
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+                        </button>
+                        <section class="project-form-card task-form-card">
+                            <h3 id="task-form-title">Create a task</h3>
+                            <p class="task-form-message" id="task-form-message" role="status" aria-live="polite"></p>
+                            <form id="task-form">
+                                <div class="field-group" id="task-project-field" hidden>
+                                    <label for="task-project">Project</label>
+                                    <select id="task-project" name="project"></select>
+                                </div>
+                                <div class="project-field-grid">
+                                    <div class="field-group">
+                                        <label for="task-title">Task title</label>
+                                        <input id="task-title" name="title" type="text" maxlength="160" placeholder="e.g. Draft the project outline" required>
+                                    </div>
+                                    <div class="field-group">
+                                        <label for="task-due-date">Due date <span class="optional-label">Optional</span></label>
+                                        <input id="task-due-date" name="dueDate" type="date">
+                                    </div>
+                                </div>
+                                <div class="field-group">
+                                    <label for="task-description">Description <span class="optional-label">Optional</span></label>
+                                    <textarea id="task-description" name="description" rows="3" maxlength="4000" placeholder="Add helpful context or acceptance criteria"></textarea>
+                                </div>
+                                <div class="field-group">
+                                    <label for="task-status">Status</label>
+                                    <select id="task-status" name="status">
+                                        <option value="not_started">Not started</option>
+                                        <option value="in_progress">In progress</option>
+                                        <option value="completed">Completed</option>
+                                    </select>
+                                </div>
+                                <fieldset class="assignee-fieldset">
+                                    <legend>Assign to <span class="optional-label">Optional</span></legend>
+                                    <div class="assignee-options" id="assignee-options"></div>
+                                </fieldset>
+                                <div class="project-form-actions">
+                                    <button class="submit-button" id="save-task-button" type="submit">
+                                        <span id="save-task-label">Create task</span>
+                                        <svg class="button-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+                                    </button>
+                                    <button class="text-button" id="cancel-task-form" type="button">Cancel</button>
+                                </div>
+                            </form>
+                        </section>
+                    </div>
+                </dialog>
+
                 <section class="workspace-personal-view" id="workspace-tasks-view" aria-labelledby="workspace-tasks-title" hidden>
                     <header class="workspace-view-header">
                         <div>
@@ -525,6 +544,7 @@
                     <header class="workspace-view-header workspace-calendar-header">
                         <div>
                             <h2 id="workspace-calendar-title">Calendar</h2>
+                            <p class="workspace-calendar-hint">Click a date to create a task. Your assigned tasks appear here.</p>
                         </div>
                         <div class="workspace-calendar-controls">
                             <button class="workspace-calendar-step" id="calendar-previous" type="button" aria-label="Previous month">

@@ -1,4 +1,5 @@
 import { formatDeadline, formatInviteCode, getProfileName } from '../../utils/format';
+import { createProfileAvatar, createProfileIdentity } from '../../utils/avatar';
 
 export const createProjectManagement = (context) => {
     const { elements, state, actions } = context;
@@ -18,7 +19,7 @@ export const createProjectManagement = (context) => {
             const name = document.createElement('span');
             name.textContent = getProfileName(membership.profiles);
 
-            label.append(checkbox, name);
+            label.append(checkbox, createProfileAvatar(membership.profiles), name);
             elements.assigneeOptions.append(label);
         }
     };
@@ -57,9 +58,8 @@ export const createProjectManagement = (context) => {
             const memberInfo = document.createElement('div');
             memberInfo.className = 'manage-member-info';
 
-            const memberName = document.createElement('span');
-            memberName.className = 'manage-member-name';
-            memberName.textContent = getProfileName(membership.profiles);
+            const memberName = createProfileIdentity(membership.profiles);
+            memberName.className = 'person-identity manage-member-name';
 
             const memberRole = document.createElement('span');
             memberRole.className = membership.role === 'leader'

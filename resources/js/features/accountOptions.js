@@ -1,5 +1,6 @@
 import { fetchProfile, saveProfile, uploadProfileAvatar, removeProfileAvatar } from '../services/profileService';
 import { signInWithGoogle } from '../services/authService';
+import { renderAvatar } from '../utils/avatar';
 
 export const initializeAccountOptions = ({ onProfileChanged } = {}) => {
     const element = (id) => document.querySelector(`#${id}`);
@@ -28,16 +29,7 @@ export const initializeAccountOptions = ({ onProfileChanged } = {}) => {
 
     const name = () => account.profile?.full_name || user?.email?.split('@')[0] || 'Student';
     const avatar = (target, url = account.profile?.avatar_url) => {
-        target.textContent = name().trim().split(/\s+/u).filter(Boolean).slice(0, 2).map((part) => [...part][0]).join('').toUpperCase();
-        if (url) {
-            const photo = document.createElement('img');
-            photo.src = url;
-            photo.alt = '';
-            photo.addEventListener('error', () => {
-                if (target.firstChild === photo) { avatar(target, null); }
-            });
-            target.replaceChildren(photo);
-        }
+        renderAvatar(target, name(), url);
     };
 
     const render = () => {

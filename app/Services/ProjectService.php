@@ -7,6 +7,7 @@ class ProjectService
     public function __construct(
         private SupabaseClient $supabase,
         private WorkspaceAccess $access,
+        private ProfileService $profiles,
     ) {}
 
     /**
@@ -14,10 +15,31 @@ class ProjectService
      */
     public function all(): array
     {
-        return $this->supabase->select('projects', [
-            'select' => 'id,name,course_code,final_deadline,invite_code,project_members(user_id,role,profiles(full_name)),tasks(id,status)',
+        $projects = $this->supabase->select('projects', [
+            'select' => 'id,name,course_code,final_deadline,invite_code,project_members(user_id,role,profiles(full_name,avatar_path)),tasks(id,status)',
             'order' => 'created_at.desc,id.desc',
         ]);
+
+        $paths = [];
+        foreach ($projects as $project) {
+            foreach ($project['project_members'] ?? [] as $membership) {
+                if (! empty($membership['profiles']['avatar_path'])) {
+                    $paths[] = $membership['profiles']['avatar_path'];
+                }
+            }
+        }
+
+        $avatarUrls = $this->profiles->avatarUrls($paths);
+        foreach ($projects as $projectIndex => $project) {
+            foreach ($project['project_members'] ?? [] as $memberIndex => $membership) {
+                if (is_array($membership['profiles'] ?? null)) {
+                    $path = $membership['profiles']['avatar_path'] ?? '';
+                    $projects[$projectIndex]['project_members'][$memberIndex]['profiles']['avatar_url'] = $avatarUrls[$path] ?? null;
+                }
+            }
+        }
+
+        return $projects;
     }
 
     /**

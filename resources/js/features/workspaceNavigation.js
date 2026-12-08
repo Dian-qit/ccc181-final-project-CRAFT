@@ -28,7 +28,7 @@ const getProjectName = (task) => {
     return task.project?.name ?? task.projects?.name ?? 'Project';
 };
 
-export const initializeWorkspaceNavigation = ({ onCloseProject, onOpenTask }) => {
+export const initializeWorkspaceNavigation = ({ onCloseProject, onOpenTask, onCreateTask }) => {
     const projectOverview = document.querySelector('#project-overview');
     const projectDetailPanel = document.querySelector('#project-detail-panel');
     const projectMessage = document.querySelector('#dashboard-message');
@@ -161,6 +161,7 @@ export const initializeWorkspaceNavigation = ({ onCloseProject, onOpenTask }) =>
             ].join('-');
             const cell = document.createElement('div');
             cell.className = 'workspace-calendar-day';
+            cell.dataset.date = dayKey;
             cell.setAttribute('role', 'group');
             cell.setAttribute('aria-label', dateFormatter.format(dayDate));
 
@@ -175,20 +176,36 @@ export const initializeWorkspaceNavigation = ({ onCloseProject, onOpenTask }) =>
             const dayNumber = document.createElement('span');
             dayNumber.className = 'workspace-calendar-day-number';
             dayNumber.textContent = String(dayDate.getDate());
-            cell.append(dayNumber);
+            const createButton = document.createElement('button');
+            createButton.type = 'button';
+            createButton.className = 'workspace-calendar-day-create';
+            createButton.setAttribute('aria-label', `Create a task for ${dateFormatter.format(dayDate)}`);
+            createButton.setAttribute('aria-haspopup', 'dialog');
+            createButton.title = `Create a task for ${dateFormatter.format(dayDate)}`;
+            const addIcon = document.createElement('span');
+            addIcon.className = 'workspace-calendar-day-add';
+            addIcon.setAttribute('aria-hidden', 'true');
+            addIcon.textContent = '+';
+            createButton.append(dayNumber, addIcon);
+            createButton.addEventListener('click', () => onCreateTask?.(dayKey));
+
+            const taskList = document.createElement('div');
+            taskList.className = 'workspace-calendar-day-tasks';
+            taskList.setAttribute('role', 'group');
+            taskList.setAttribute('aria-label', `Tasks for ${dateFormatter.format(dayDate)}`);
+            cell.append(createButton, taskList);
 
             const dateTasks = tasksByDate.get(dayKey) ?? [];
 
-            for (const task of dateTasks.slice(0, 3)) {
-                cell.append(createTaskItem(task, true));
+            for (const task of dateTasks) {
+                taskList.append(createTaskItem(task, true));
             }
 
-            if (dateTasks.length > 3) {
-                const overflow = document.createElement('span');
-                overflow.className = 'workspace-calendar-overflow';
-                overflow.textContent = `+${dateTasks.length - 3} more`;
-                cell.append(overflow);
-            }
+            cell.addEventListener('click', (event) => {
+                if (event.target === cell) {
+                    onCreateTask?.(dayKey);
+                }
+            });
 
             return cell;
         });

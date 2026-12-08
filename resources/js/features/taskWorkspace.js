@@ -12,11 +12,14 @@ import { fetchProjectTasks } from '../services/taskService';
 import { formatDeadline, formatInviteCode } from '../utils/format';
 import { createProjectDataCache } from '../utils/projectDataCache';
 
-export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsChanged } = {}) => {
+export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsChanged, onTaskSaved } = {}) => {
     const elements = getWorkspaceElements();
     const projectDataCache = createProjectDataCache();
     const state = {
         selectedProject: null,
+        availableProjects: [],
+        taskFormProject: null,
+        taskFormProjects: [],
         projectTasks: [],
         editingTaskId: null,
         activeTaskDetailsId: null,
@@ -28,7 +31,7 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
         activityLoadSequence: 0,
     };
     const actions = {};
-    const context = { elements, state, actions, projectDataCache, callbacks: { onRequestProjectDeletion, onProjectsChanged } };
+    const context = { elements, state, actions, projectDataCache, callbacks: { onRequestProjectDeletion, onProjectsChanged, onTaskSaved } };
 
     const setTaskMessage = (message, isError = false) => {
         elements.taskMessage.textContent = message;
@@ -249,6 +252,7 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
     return {
         setUser(user) {
             if (state.currentUser?.id !== user?.id) {
+                state.availableProjects = [];
                 projectDataCache.clear();
                 actions.closeProject();
             }
@@ -258,7 +262,18 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
             state.currentUser = user;
         },
         openProject: actions.openProject,
+        openCalendarTaskForm(dueDate) {
+            if (state.currentUser) {
+                actions.openTaskForm(null, { projects: state.availableProjects, dueDate });
+            }
+        },
         reconcileProjects(projects) {
+            state.availableProjects = projects;
+            if (!elements.taskProjectField.hidden && state.taskFormProject
+                && !projects.some((project) => project.id === state.taskFormProject.id)) {
+                actions.closeTaskForm();
+            }
+
             if (!state.selectedProject) {
                 return;
             }
@@ -278,6 +293,7 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
             elements.selectedProjectInvite.textContent = formatInviteCode(project.invite_code);
             elements.projectManageTab.hidden = !actions.isProjectLeader();
             actions.renderManageProject();
+            actions.renderTasks({ preserveDrafts: true });
             if (!elements.taskFormDialog.open) {
                 actions.populateAssigneeOptions(project);
             }

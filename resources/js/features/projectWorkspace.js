@@ -438,6 +438,8 @@ export const initializeProjectWorkspace = ({ onOpenProject, onProjectsLoaded }) 
     return {
         setUser(user) {
             projectLoadSequence += 1;
+ 
+ 
             currentUser = user;
         },
         setProjects(projects) {
