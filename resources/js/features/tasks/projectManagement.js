@@ -29,26 +29,14 @@ export const createProjectManagement = (context) => {
         elements.manageMessage.classList.toggle('is-error', isError);
     };
 
-    const renderManageProject = () => {
-        if (!state.selectedProject) {
-            return;
-        }
-
-        elements.manageProjectCourse.textContent = state.selectedProject.course_code || 'Not set';
-        elements.manageProjectDeadline.textContent = state.selectedProject.final_deadline
-            ? formatDeadline(state.selectedProject.final_deadline)
-            : 'No deadline';
-        elements.manageProjectInvite.textContent = formatInviteCode(state.selectedProject.invite_code);
-
-        const members = state.selectedProject.project_members ?? [];
-        elements.manageMemberCount.textContent = `${members.length} ${members.length === 1 ? 'member' : 'members'}`;
-        elements.manageMembersList.replaceChildren();
+    const renderProjectMembers = (list, members, canRemoveMembers = false) => {
+        list.replaceChildren();
 
         if (members.length === 0) {
             const emptyMessage = document.createElement('li');
             emptyMessage.className = 'manage-members-empty';
             emptyMessage.textContent = 'No members yet.';
-            elements.manageMembersList.append(emptyMessage);
+            list.append(emptyMessage);
         }
 
         for (const membership of members) {
@@ -69,7 +57,7 @@ export const createProjectManagement = (context) => {
             memberInfo.append(memberName, memberRole);
             item.append(memberInfo);
 
-            if (membership.role === 'member' && membership.user_id !== state.currentUser?.id) {
+            if (canRemoveMembers && membership.role === 'member' && membership.user_id !== state.currentUser?.id) {
                 const removeButton = document.createElement('button');
                 removeButton.type = 'button';
                 removeButton.className = 'manage-remove-member';
@@ -86,8 +74,32 @@ export const createProjectManagement = (context) => {
                 item.append(removeButton);
             }
 
-            elements.manageMembersList.append(item);
+            list.append(item);
         }
+    };
+
+    const renderManageProject = () => {
+        if (!state.selectedProject) {
+            return;
+        }
+
+        const project = state.selectedProject;
+        const course = project.course_code || 'Not set';
+        const deadline = project.final_deadline ? formatDeadline(project.final_deadline) : 'No deadline';
+        const members = project.project_members ?? [];
+        const memberCount = `${members.length} ${members.length === 1 ? 'member' : 'members'}`;
+
+        elements.manageProjectCourse.textContent = course;
+        elements.manageProjectDeadline.textContent = deadline;
+        elements.manageProjectInvite.textContent = formatInviteCode(project.invite_code);
+        elements.manageMemberCount.textContent = memberCount;
+        renderProjectMembers(elements.manageMembersList, members, actions.isProjectLeader());
+
+        elements.overviewProjectName.textContent = project.name;
+        elements.overviewProjectCourse.textContent = course;
+        elements.overviewProjectDeadline.textContent = deadline;
+        elements.overviewMemberCount.textContent = memberCount;
+        renderProjectMembers(elements.overviewMembersList, members);
     };
 
     const closeProjectEditDialog = () => {

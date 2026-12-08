@@ -285,6 +285,10 @@
                                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 7v5l3 2M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" /></svg>
                                 <span>Activity</span>
                             </button>
+                            <button class="project-tab" id="project-overview-tab" type="button" role="tab" aria-selected="false" aria-controls="project-overview-view" hidden>
+                                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v16H4ZM8 8h8M8 12h8M8 16h4" /></svg>
+                                <span>Overview</span>
+                            </button>
                             <button class="project-tab" id="project-manage-tab" type="button" role="tab" aria-selected="false" aria-controls="project-manage-view" hidden>
                                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" /><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.8 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.8-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.8-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.8 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1Z" /></svg>
                                 <span>Manage</span>
@@ -365,6 +369,29 @@
                             <div id="task-details-content"></div>
                         </div>
                     </dialog>
+
+                    <section class="manage-view" id="project-overview-view" role="tabpanel" aria-labelledby="project-overview-tab" hidden>
+                        <div class="manage-overview-grid">
+                            <section class="manage-panel" aria-labelledby="overview-project-heading">
+                                <header class="manage-panel-header">
+                                    <h3 id="overview-project-heading">Project details</h3>
+                                </header>
+                                <dl class="manage-project-details">
+                                    <div><dt>Project name</dt><dd id="overview-project-name"></dd></div>
+                                    <div><dt>Course code</dt><dd id="overview-project-course"></dd></div>
+                                    <div><dt>Final deadline</dt><dd id="overview-project-deadline"></dd></div>
+                                </dl>
+                            </section>
+
+                            <section class="manage-panel" aria-labelledby="overview-members-heading">
+                                <header class="manage-panel-header">
+                                    <h3 id="overview-members-heading">Members</h3>
+                                    <span class="project-count" id="overview-member-count"></span>
+                                </header>
+                                <ul class="manage-members-list" id="overview-members-list"></ul>
+                            </section>
+                        </div>
+                    </section>
 
                     <section class="manage-view" id="project-manage-view" role="tabpanel" aria-labelledby="project-manage-tab" hidden>
                         <p class="dashboard-message" id="manage-message" role="status" aria-live="polite"></p>

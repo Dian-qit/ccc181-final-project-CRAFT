@@ -93,6 +93,7 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
         elements.projectOverview.hidden = true;
         elements.projectDetailPanel.hidden = false;
         elements.projectManageTab.hidden = !actions.isProjectLeader();
+        elements.projectOverviewTab.hidden = actions.isProjectLeader();
         elements.selectedProjectTitle.textContent = project.name;
         elements.selectedProjectSubtitle.textContent = [
             project.course_code || 'Group project',
@@ -123,6 +124,7 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
         elements.projectDetailPanel.hidden = true;
         elements.projectOverview.hidden = false;
         elements.projectManageTab.hidden = true;
+        elements.projectOverviewTab.hidden = true;
         state.selectedProject = null;
         state.projectTasks = [];
         elements.taskBoard.replaceChildren();
@@ -130,6 +132,7 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
         elements.tasksTableBody.replaceChildren();
         elements.manageTasksTableBody.replaceChildren();
         elements.manageMembersList.replaceChildren();
+        elements.overviewMembersList.replaceChildren();
         elements.tasksList.hidden = true;
         elements.taskCount.textContent = '';
         elements.emptyTasks.hidden = true;
@@ -146,19 +149,25 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
             ? 'activity'
             : section === 'manage' && actions.isProjectLeader()
                 ? 'manage'
-                : 'tasks';
+                : section === 'overview' && state.selectedProject && !actions.isProjectLeader()
+                    ? 'overview'
+                    : 'tasks';
         const showTasks = activeSection === 'tasks';
         const showActivity = activeSection === 'activity';
         const showManage = activeSection === 'manage';
+        const showOverview = activeSection === 'overview';
         elements.projectTasksView.hidden = !showTasks;
         elements.projectActivityView.hidden = !showActivity;
         elements.projectManageView.hidden = !showManage;
+        elements.projectOverviewView.hidden = !showOverview;
         elements.projectTasksTab.classList.toggle('is-active', showTasks);
         elements.projectActivityTab.classList.toggle('is-active', showActivity);
         elements.projectManageTab.classList.toggle('is-active', showManage);
+        elements.projectOverviewTab.classList.toggle('is-active', showOverview);
         elements.projectTasksTab.setAttribute('aria-selected', String(showTasks));
         elements.projectActivityTab.setAttribute('aria-selected', String(showActivity));
         elements.projectManageTab.setAttribute('aria-selected', String(showManage));
+        elements.projectOverviewTab.setAttribute('aria-selected', String(showOverview));
 
         if (!refresh) {
             return;
@@ -166,6 +175,10 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
 
         if (showActivity) {
             return actions.loadActivity();
+        }
+
+        if (showOverview) {
+            return;
         }
 
         if (state.selectedProject) {
@@ -237,6 +250,7 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
     elements.projectTasksTab.addEventListener('click', () => actions.setProjectSection('tasks'));
     elements.projectActivityTab.addEventListener('click', () => actions.setProjectSection('activity'));
     elements.projectManageTab.addEventListener('click', () => actions.setProjectSection('manage'));
+    elements.projectOverviewTab.addEventListener('click', () => actions.setProjectSection('overview'));
     elements.taskViewBoardButton.addEventListener('click', () => actions.setTaskViewMode('board'));
     elements.taskViewListButton.addEventListener('click', () => actions.setTaskViewMode('list'));
 
@@ -244,7 +258,8 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
         if (state.selectedProject && !elements.projectDetailPanel.hidden) {
             const section = !elements.projectActivityView.hidden
                 ? 'activity'
-                : !elements.projectManageView.hidden ? 'manage' : 'tasks';
+                : !elements.projectManageView.hidden ? 'manage'
+                    : !elements.projectOverviewView.hidden ? 'overview' : 'tasks';
             void actions.setProjectSection(section);
         }
     });
@@ -292,6 +307,16 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
             ].join(' · ');
             elements.selectedProjectInvite.textContent = formatInviteCode(project.invite_code);
             elements.projectManageTab.hidden = !actions.isProjectLeader();
+            elements.projectOverviewTab.hidden = actions.isProjectLeader();
+            if (!actions.isProjectLeader()) {
+                actions.closeProjectEditDialog();
+                actions.closeMemberRemoveDialog();
+                if (!elements.projectManageView.hidden) {
+                    actions.setProjectSection('overview', false);
+                }
+            } else if (!elements.projectOverviewView.hidden) {
+                actions.setProjectSection('manage', false);
+            }
             actions.renderManageProject();
             actions.renderTasks({ preserveDrafts: true });
             if (!elements.taskFormDialog.open) {

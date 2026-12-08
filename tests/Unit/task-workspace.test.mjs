@@ -353,6 +353,113 @@ test('members and task assignees show roster photos with names and initials for 
     assert.equal(refreshed.children[0].children[0].src, 'https://supabase.example/avatar?token=updated');
 });
 
+test('members can open a read-only project overview and navigate back to tasks and activity', async (context) => {
+    const requests = [];
+    const { workspace, elements } = await workspaceFixture(context, (url) => {
+        requests.push(url);
+        return [];
+    });
+    const team = project('alpha', 'Member project');
+    team.project_members = [
+        { user_id: 'leader', role: 'leader', profiles: { full_name: 'Ada Lovelace' } },
+        { user_id: 'student', role: 'member', profiles: { full_name: 'Student' } },
+        { user_id: 'teammate', role: 'member', profiles: { full_name: 'Linus Torvalds' } },
+    ];
+    await workspace.openProject(team);
+
+    assert.equal(elements.get('project-manage-tab').hidden, true);
+    assert.equal(elements.get('project-overview-tab').hidden, false);
+    await elements.get('project-overview-tab').listeners.get('click')[0]();
+
+    assert.equal(elements.get('project-overview-view').hidden, false);
+    assert.equal(elements.get('project-overview-tab').attributes.get('aria-selected'), 'true');
+    assert.equal(elements.get('project-tasks-view').hidden, true);
+    assert.equal(elements.get('project-activity-view').hidden, true);
+    assert.equal(elements.get('project-manage-view').hidden, true);
+    assert.equal(elements.get('overview-project-name').textContent, 'Member project');
+    assert.equal(elements.get('overview-project-course').textContent, 'Not set');
+    assert.equal(elements.get('overview-project-deadline').textContent, 'No deadline');
+    assert.equal(elements.get('overview-member-count').textContent, '3 members');
+    const members = elements.get('overview-members-list').children;
+    assert.deepEqual(members.map((member) => member.textContent), [
+        'ALAda LovelaceLeader', 'SStudentMember', 'LTLinus TorvaldsMember',
+    ]);
+    assert.ok(members.every((member) => member.children.length === 1));
+    assert.ok(elements.get('manage-members-list').children.every((member) => member.children.length === 1));
+    assert.deepEqual(requests, ['/api/v1/projects/alpha/tasks']);
+
+    await elements.get('project-activity-tab').listeners.get('click')[0]();
+    assert.equal(elements.get('project-overview-view').hidden, true);
+    assert.equal(elements.get('project-overview-tab').attributes.get('aria-selected'), 'false');
+    assert.equal(elements.get('project-activity-view').hidden, false);
+    await elements.get('project-tasks-tab').listeners.get('click')[0]();
+    assert.equal(elements.get('project-tasks-view').hidden, false);
+    await elements.get('project-manage-tab').listeners.get('click')[0]();
+    assert.equal(elements.get('project-manage-view').hidden, true);
+    elements.get('edit-project-button').listeners.get('click')[0]();
+    assert.equal(elements.get('project-edit-dialog').open, false);
+});
+
+test('leaders keep project management controls while member overview stays hidden', async (context) => {
+    const { workspace, elements } = await workspaceFixture(context, () => []);
+    const team = project('alpha', 'Leader project');
+    team.project_members.push({ user_id: 'teammate', role: 'member', profiles: { full_name: 'Teammate' } });
+    await workspace.openProject(team);
+    await elements.get('project-manage-tab').listeners.get('click')[0]();
+
+    assert.equal(elements.get('project-manage-tab').hidden, false);
+    assert.equal(elements.get('project-overview-tab').hidden, true);
+    assert.equal(elements.get('project-manage-view').hidden, false);
+    assert.equal(elements.get('project-manage-tab').attributes.get('aria-selected'), 'true');
+    assert.equal(elements.get('project-overview-view').hidden, true);
+    const removeButton = elements.get('manage-members-list').children[1].children[1];
+    assert.equal(removeButton.textContent, 'Remove');
+    removeButton.listeners.get('click')[0]();
+    assert.equal(elements.get('member-remove-dialog').open, true);
+    elements.get('edit-project-button').listeners.get('click')[0]();
+    assert.equal(elements.get('project-edit-dialog').open, true);
+});
+
+test('project overview follows refreshed details and role changes and closes when access is removed', async (context) => {
+    const { workspace, elements } = await workspaceFixture(context, () => []);
+    const team = project('alpha', 'Original title');
+    team.project_members.push({ user_id: 'teammate', role: 'member', profiles: { full_name: 'Teammate' } });
+    await workspace.openProject(team);
+    await elements.get('project-manage-tab').listeners.get('click')[0]();
+    elements.get('edit-project-button').listeners.get('click')[0]();
+    elements.get('manage-members-list').children[1].children[1].listeners.get('click')[0]();
+    const updated = {
+        ...team, name: 'Updated title', course_code: 'CCC181', final_deadline: '2027-01-15',
+        project_members: [{ ...team.project_members[0], role: 'member' }],
+    };
+
+    workspace.reconcileProjects([updated]);
+
+    assert.equal(elements.get('project-manage-tab').hidden, true);
+    assert.equal(elements.get('project-overview-tab').hidden, false);
+    assert.equal(elements.get('project-manage-view').hidden, true);
+    assert.equal(elements.get('project-overview-view').hidden, false);
+    assert.equal(elements.get('project-edit-dialog').open, false);
+    assert.equal(elements.get('member-remove-dialog').open, false);
+    assert.equal(elements.get('overview-project-name').textContent, 'Updated title');
+    assert.equal(elements.get('overview-project-course').textContent, 'CCC181');
+    assert.match(elements.get('overview-project-deadline').textContent, /2027/);
+    assert.equal(elements.get('overview-member-count').textContent, '1 member');
+    assert.equal(elements.get('overview-members-list').children.length, 1);
+
+    workspace.reconcileProjects([team]);
+    assert.equal(elements.get('project-manage-tab').hidden, false);
+    assert.equal(elements.get('project-overview-tab').hidden, true);
+    assert.equal(elements.get('project-manage-view').hidden, false);
+    assert.equal(elements.get('project-overview-view').hidden, true);
+    workspace.reconcileProjects([updated]);
+    workspace.reconcileProjects([]);
+    assert.equal(elements.get('project-detail-panel').hidden, true);
+    assert.equal(elements.get('project-overview-tab').hidden, true);
+    assert.equal(elements.get('project-overview-view').hidden, true);
+    assert.equal(elements.get('overview-members-list').children.length, 0);
+});
+
 test('broken avatars show initials and an older failed photo cannot erase a new photo', async (context) => {
     const { server } = await workspaceFixture(context, () => []);
     const { renderAvatar, createProfileIdentity } = await server.ssrLoadModule('/resources/js/utils/avatar.js');
