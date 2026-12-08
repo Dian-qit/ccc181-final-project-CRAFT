@@ -21,11 +21,11 @@ class SupabaseClient
      * @param  array<string, mixed>  $data
      * @return list<array<string, mixed>>
      */
-    public function insert(string $table, array $data): array
+    public function insert(string $table, array $data, bool $returnRepresentation = true): array
     {
         return $this->send('POST', '/rest/v1/'.$table, [
             'json' => $data,
-            'headers' => ['Prefer' => 'return=representation'],
+            'headers' => ['Prefer' => $returnRepresentation ? 'return=representation' : 'return=minimal'],
         ]) ?? [];
     }
 

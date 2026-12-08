@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Str;
+
 class ProjectService
 {
     public function __construct(
@@ -48,10 +50,23 @@ class ProjectService
      */
     public function create(array $data): array
     {
-        return $this->supabase->insert('projects', [
+        $projectId = (string) Str::uuid();
+
+        $this->supabase->insert('projects', [
             ...$data,
+            'id' => $projectId,
             'created_by' => request()->user()->getAuthIdentifier(),
-        ])[0];
+        ], returnRepresentation: false);
+
+        $projects = $this->supabase->select('projects', [
+            'select' => '*',
+            'id' => 'eq.'.$projectId,
+            'limit' => 1,
+        ]);
+
+        abort_if($projects === [], 502, 'The project was created, but could not be loaded. Refresh the workspace.');
+
+        return $projects[0];
     }
 
     /**

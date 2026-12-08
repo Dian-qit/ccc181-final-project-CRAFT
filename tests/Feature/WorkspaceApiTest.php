@@ -244,6 +244,84 @@ class WorkspaceApiTest extends TestCase
             && ! isset($request['role']));
     }
 
+    public function test_project_creation_reads_the_project_after_the_leader_membership_is_created(): void
+    {
+        $createdProject = null;
+        $this->fakeWorkspace([
+            'https://supabase.example/rest/v1/projects*' => function (OutgoingRequest $request) use (&$createdProject) {
+                if ($request->method() === 'POST') {
+                    if (! $request->hasHeader('Prefer', 'return=minimal')) {
+                        return Http::response(['code' => '42501', 'message' => 'new row violates row-level security policy'], 403);
+                    }
+
+                    $createdProject = [...$request->data(), 'invite_code' => 'ABCDEF0123456789'];
+
+                    return Http::response('', 201);
+                }
+
+                return Http::response($createdProject !== null && $request['id'] === 'eq.'.$createdProject['id']
+                    ? [$createdProject]
+                    : []);
+            },
+        ]);
+
+        $response = $this->withToken('user-token')->postJson('/api/v1/projects', [
+            'name' => 'Capstone',
+            'course_code' => 'CCC181',
+            'final_deadline' => '2026-12-20',
+            'id' => self::ProjectId,
+            'created_by' => self::OtherUserId,
+        ]);
+
+        $response->assertCreated()->assertExactJson(['data' => $createdProject]);
+
+        Http::assertSent(fn (OutgoingRequest $request): bool => $request->method() === 'POST'
+            && str_ends_with($request->url(), '/rest/v1/projects')
+            && $request->hasHeader('Authorization', 'Bearer user-token')
+            && $request['id'] !== self::ProjectId
+            && $request['created_by'] === self::UserId
+            && $request['name'] === 'Capstone'
+            && $request['course_code'] === 'CCC181'
+            && $request['final_deadline'] === '2026-12-20');
+        Http::assertSent(fn (OutgoingRequest $request): bool => $request->method() === 'GET'
+            && str_contains($request->url(), '/rest/v1/projects?')
+            && $request->hasHeader('Authorization', 'Bearer user-token')
+            && $request['id'] === 'eq.'.$createdProject['id']);
+        Http::assertSentCount(3);
+    }
+
+    public function test_project_creation_returns_403_without_reading_when_supabase_denies_the_insert(): void
+    {
+        $this->fakeWorkspace([
+            'https://supabase.example/rest/v1/projects*' => Http::response([
+                'code' => '42501', 'message' => 'new row violates row-level security policy',
+            ], 403),
+        ]);
+
+        $this->withToken('user-token')->postJson('/api/v1/projects', ['name' => 'Capstone'])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'You do not have permission to perform this action.');
+
+        Http::assertNotSent(fn (OutgoingRequest $request): bool => $request->method() === 'GET'
+            && str_contains($request->url(), '/rest/v1/projects'));
+        Http::assertSentCount(2);
+    }
+
+    public function test_project_creation_returns_502_when_the_created_project_cannot_be_read(): void
+    {
+        $this->fakeWorkspace([
+            'https://supabase.example/rest/v1/projects*' => fn (OutgoingRequest $request) => $request->method() === 'POST'
+                ? Http::response('', 201)
+                : Http::response([]),
+        ]);
+
+        $this->withToken('user-token')->postJson('/api/v1/projects', ['name' => 'Capstone'])
+            ->assertStatus(502)
+            ->assertJsonPath('message', 'The project was created, but could not be loaded. Refresh the workspace.');
+
+        Http::assertSentCount(3);
+    }
+
     public function test_invalid_project_input_returns_422_before_any_write(): void
     {
         $this->fakeWorkspace();
