@@ -350,7 +350,7 @@
                                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
                             </button>
                             <h3 id="task-delete-heading">Delete task?</h3>
-                            <p>You are about to delete <strong id="task-delete-title"></strong>. This cannot be undone.</p>
+                            <p>You are about to delete <strong id="task-delete-title"></strong> and all its submissions, links, and uploaded files. This cannot be undone.</p>
                             <label class="task-delete-confirm-label" for="task-delete-confirmation">Type DELETE to confirm</label>
                             <input class="task-delete-confirm-input" id="task-delete-confirmation" type="text" autocomplete="off" spellcheck="false">
                             <div class="task-delete-actions">

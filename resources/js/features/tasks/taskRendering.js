@@ -121,13 +121,7 @@ export const createTaskRendering = (context) => {
         const deleteButton = document.createElement('button');
         deleteButton.type = 'button';
         deleteButton.className = 'delete-task-button';
-        deleteButton.textContent = (task.task_submissions ?? []).length > 0
-            ? 'Cannot delete: submissions exist'
-            : 'Delete task';
-        if ((task.task_submissions ?? []).length > 0) {
-            deleteButton.disabled = true;
-            deleteButton.title = 'This task has submission history and cannot be deleted.';
-        }
+        deleteButton.textContent = 'Delete task';
         deleteButton.addEventListener('click', () => {
             menu.open = false;
             actions.requestTaskDeletion(task, deleteButton);

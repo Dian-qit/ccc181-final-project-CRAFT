@@ -437,6 +437,94 @@ class WorkspaceApiTest extends TestCase
         Http::assertNotSent(fn (OutgoingRequest $request): bool => str_contains($request->url(), '/rpc/update_project_task_status'));
     }
 
+    public function test_task_creators_delete_uploaded_files_across_pages_before_deleting_the_task(): void
+    {
+        $paths = array_map(fn (int $index): string => self::TaskId.'/'.self::OtherUserId.'/'.self::SubmissionId.'/'.$index, range(1, 501));
+        $files = array_map(fn (string $path): array => ['storage_path' => $path], $paths);
+        $deletedPaths = [];
+        $pathsAtTaskDeletion = [];
+        $this->fakeWorkspace([
+            'https://supabase.example/rest/v1/project_members*' => Http::response([$this->membership('member')]),
+            'https://supabase.example/rest/v1/task_submission_files*' => Http::sequence()
+                ->push(array_slice($files, 0, 500))->push(array_slice($files, 500)),
+            'https://supabase.example/storage/v1/object/craft-task-deliverables' => function (OutgoingRequest $request) use (&$deletedPaths) {
+                $this->assertSame('DELETE', $request->method());
+                $this->assertLessThanOrEqual(100, count($request['prefixes']));
+                $deletedPaths = [...$deletedPaths, ...$request['prefixes']];
+
+                return Http::response([]);
+            },
+            'https://supabase.example/rest/v1/rpc/delete_project_task' => function (OutgoingRequest $request) use (&$pathsAtTaskDeletion, &$deletedPaths) {
+                $this->assertSame(self::TaskId, $request['input_task_id']);
+                $pathsAtTaskDeletion = $deletedPaths;
+
+                return Http::response(null);
+            },
+        ]);
+
+        $this->withToken('user-token')->deleteJson('/api/v1/tasks/'.self::TaskId)
+            ->assertOk()->assertExactJson(['data' => null]);
+
+        $this->assertSame($paths, $pathsAtTaskDeletion);
+        Http::assertSent(fn (OutgoingRequest $request): bool => str_contains(urldecode($request->url()), 'task_submissions.task_id=eq.'.self::TaskId)
+            && (int) $request['offset'] === 500);
+        Http::assertSent(fn (OutgoingRequest $request): bool => $request->method() === 'DELETE'
+            && str_contains($request->url(), '/storage/v1/object/craft-task-deliverables')
+            && $request->hasHeader('Authorization', 'Bearer user-token'));
+    }
+
+    public function test_tasks_without_uploaded_files_can_be_deleted_without_storage_requests(): void
+    {
+        $this->fakeWorkspace([
+            'https://supabase.example/rest/v1/task_submission_files*' => Http::response([]),
+            'https://supabase.example/rest/v1/rpc/delete_project_task' => Http::response(null),
+        ]);
+
+        $this->withToken('user-token')->deleteJson('/api/v1/tasks/'.self::TaskId)->assertOk();
+
+        Http::assertSent(fn (OutgoingRequest $request): bool => str_contains($request->url(), '/rpc/delete_project_task')
+            && $request['input_task_id'] === self::TaskId);
+        Http::assertNotSent(fn (OutgoingRequest $request): bool => str_contains($request->url(), '/storage/'));
+    }
+
+    public function test_storage_cleanup_failures_return_502_without_deleting_task_records(): void
+    {
+        $this->fakeWorkspace([
+            'https://supabase.example/storage/v1/object/craft-task-deliverables' => Http::response([], 500),
+        ]);
+
+        $this->withToken('user-token')->deleteJson('/api/v1/tasks/'.self::TaskId)->assertStatus(502);
+
+        Http::assertNotSent(fn (OutgoingRequest $request): bool => str_contains($request->url(), '/rpc/delete_project_task'));
+    }
+
+    public function test_assignees_who_did_not_create_a_task_receive_403_before_any_deletion(): void
+    {
+        $this->fakeWorkspace([
+            'https://supabase.example/rest/v1/project_members*' => Http::response([$this->membership('member')]),
+            'https://supabase.example/rest/v1/tasks*' => Http::response([[
+                ...$this->task(), 'created_by' => self::OtherUserId,
+            ]]),
+        ]);
+
+        $this->withToken('user-token')->deleteJson('/api/v1/tasks/'.self::TaskId)->assertForbidden();
+
+        Http::assertNotSent(fn (OutgoingRequest $request): bool => $request->method() !== 'GET'
+            || str_contains($request->url(), '/task_submission_files'));
+    }
+
+    public function test_task_deletion_returns_404_for_users_outside_the_project(): void
+    {
+        $this->fakeWorkspace([
+            'https://supabase.example/rest/v1/project_members*' => Http::response([]),
+        ]);
+
+        $this->withToken('user-token')->deleteJson('/api/v1/tasks/'.self::TaskId)->assertNotFound();
+
+        Http::assertNotSent(fn (OutgoingRequest $request): bool => $request->method() !== 'GET'
+            || str_contains($request->url(), '/task_submission_files'));
+    }
+
     public function test_submission_preparation_rejects_empty_attachments(): void
     {
         $this->fakeWorkspace();

@@ -87,6 +87,27 @@ class TaskService
     public function delete(string $taskId): void
     {
         $this->access->task($taskId, 'manage-task');
+
+        for ($offset = 0; ; $offset += 500) {
+            $files = $this->supabase->select('task_submission_files', [
+                'select' => 'storage_path,task_submissions!inner(task_id)',
+                'task_submissions.task_id' => 'eq.'.$taskId,
+                'order' => 'id.asc',
+                'offset' => $offset,
+                'limit' => 500,
+            ]);
+
+            foreach (array_chunk(array_column($files, 'storage_path'), 100) as $batch) {
+                $this->supabase->send('DELETE', '/storage/v1/object/'.config('services.supabase.bucket'), [
+                    'json' => ['prefixes' => $batch],
+                ]);
+            }
+
+            if (count($files) < 500) {
+                break;
+            }
+        }
+
         $this->supabase->rpc('delete_project_task', ['input_task_id' => $taskId]);
     }
 }

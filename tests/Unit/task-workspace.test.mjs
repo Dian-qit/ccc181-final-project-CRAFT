@@ -685,6 +685,37 @@ test('the split workspace loads tasks through Laravel and opens task details', a
     assert.equal(elements.get('task-board').textContent, '');
 });
 
+test('tasks with submissions offer deletion through the confirmation dialog', async (context) => {
+    const task = { ...taskFor('alpha', 'Submitted report'), task_submissions: [{ id: 'submission' }] };
+    const requests = [];
+    const { workspace, elements } = await workspaceFixture(context, (url, options) => {
+        requests.push({ url, method: options.method });
+        return url.endsWith('/tasks') ? [task] : [];
+    });
+    const descendants = (element) => [element, ...element.children.flatMap(descendants)];
+
+    await workspace.openProject(project('alpha', 'Capstone'));
+    const deleteButtons = ['task-board', 'tasks-table-body', 'manage-tasks-table-body'].flatMap((id) => {
+        return descendants(elements.get(id)).filter((element) => element.className === 'delete-task-button');
+    });
+
+    assert.equal(deleteButtons.length, 3);
+    for (const button of deleteButtons) {
+        assert.equal(button.textContent, 'Delete task');
+        assert.notEqual(button.disabled, true);
+    }
+    deleteButtons[0].listeners.get('click')[0]();
+    assert.equal(elements.get('task-delete-dialog').open, true);
+    assert.equal(elements.get('task-delete-title').textContent, task.title);
+    assert.equal(elements.get('confirm-task-delete').disabled, true);
+    elements.get('task-delete-confirmation').value = 'DELETE';
+    elements.get('task-delete-confirmation').listeners.get('input')[0]();
+    assert.equal(elements.get('confirm-task-delete').disabled, false);
+    elements.get('cancel-task-delete').listeners.get('click')[0]();
+    assert.equal(elements.get('task-delete-dialog').open, false);
+    assert.equal(requests.some(({ method }) => method === 'DELETE'), false);
+});
+
 test('late task responses cannot overwrite a newly selected project', async (context) => {
     let resolveFirstProject;
     const delayedTasks = new Promise((resolve) => { resolveFirstProject = resolve; });
