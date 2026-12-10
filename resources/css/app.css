@@ -3133,6 +3133,29 @@ button {
     bottom: auto;
 }
 
+@supports (anchor-name: --task-actions-trigger) and (anchor-scope: --task-actions-trigger) {
+    .task-table-actions .task-actions-menu {
+        anchor-scope: --task-actions-trigger;
+    }
+
+    .task-table-actions .task-actions-menu > summary {
+        anchor-name: --task-actions-trigger;
+    }
+
+    .task-table-actions .task-actions-menu-items,
+    .tasks-table tbody tr:nth-last-child(-n + 2) .task-actions-menu-items,
+    .tasks-table tbody tr:first-child .task-actions-menu-items {
+        position: fixed;
+        position-anchor: --task-actions-trigger;
+        inset: auto;
+        top: anchor(bottom);
+        right: anchor(right);
+        margin: 6px 0 0;
+        position-try-fallbacks: flip-block;
+        position-visibility: anchors-visible;
+    }
+}
+
 @media (max-width: 520px) {
     .task-form-dialog-content,
     .task-delete-dialog-content,
