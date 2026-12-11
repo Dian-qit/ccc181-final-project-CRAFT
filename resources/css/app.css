@@ -101,6 +101,16 @@ button {
     cursor: pointer;
 }
 
+.workspace-nav-button,
+.back-button,
+.project-card-open,
+.task-card-title-button,
+.task-table-title-button,
+.workspace-task-item,
+.workspace-calendar-task {
+    text-decoration: none;
+}
+
 .auth-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

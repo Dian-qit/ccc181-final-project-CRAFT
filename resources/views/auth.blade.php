@@ -21,7 +21,14 @@
     <title>CRAFT | Collaborative work, made clear</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body>
+<body
+    data-home-url="{{ route('home', absolute: false) }}"
+    data-projects-url="{{ route('projects.index', absolute: false) }}"
+    data-tasks-url="{{ route('tasks.index', absolute: false) }}"
+    data-calendar-url="{{ route('calendar', absolute: false) }}"
+    data-project-url="{{ route('projects.show', ['project' => '__PROJECT__'], absolute: false) }}"
+    data-task-url="{{ route('projects.tasks.show', ['project' => '__PROJECT__', 'task' => '__TASK__'], absolute: false) }}"
+>
     <main class="auth-layout">
         <section class="landing-page" id="auth-intro" aria-labelledby="brand-name">
             <x-theme-toggle class="landing-theme-toggle" />
@@ -139,18 +146,18 @@
 
                 <div class="workspace-shell">
                     <nav class="workspace-nav" aria-label="Workspace navigation">
-                        <button class="workspace-nav-button is-active" id="workspace-projects-nav" type="button" data-workspace-view="projects" aria-current="page" title="Projects">
+                        <a class="workspace-nav-button is-active" id="workspace-projects-nav" href="{{ route('projects.index') }}" data-workspace-view="projects" aria-current="page" title="Projects">
                             <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3" /><path d="M8 5V3.5h8V5M8 10h8M8 14h5" /></svg>
                             <span class="workspace-nav-label">Projects</span>
-                        </button>
-                        <button class="workspace-nav-button" id="workspace-tasks-nav" type="button" data-workspace-view="tasks" title="My tasks">
+                        </a>
+                        <a class="workspace-nav-button" id="workspace-tasks-nav" href="{{ route('tasks.index') }}" data-workspace-view="tasks" title="My tasks">
                             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 7 1.5 1.5L8 6M11 7h9M4 13l1.5 1.5L8 12M11 13h9M4 19l1.5 1.5L8 18M11 19h9" /></svg>
                             <span class="workspace-nav-label">My tasks</span>
-                        </button>
-                        <button class="workspace-nav-button" id="workspace-calendar-nav" type="button" data-workspace-view="calendar" title="Calendar">
+                        </a>
+                        <a class="workspace-nav-button" id="workspace-calendar-nav" href="{{ route('calendar') }}" data-workspace-view="calendar" title="Calendar">
                             <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17M8 13h.01M12 13h.01M16 13h.01M8 16.5h.01M12 16.5h.01" /></svg>
                             <span class="workspace-nav-label">Calendar</span>
-                        </button>
+                        </a>
                     </nav>
                     <div class="workspace-main">
                 <div id="project-overview">
@@ -248,10 +255,10 @@
                 </dialog>
 
                 <section class="project-detail-panel" id="project-detail-panel" aria-labelledby="selected-project-title" hidden>
-                    <button class="back-button" id="back-to-projects" type="button">
+                    <a class="back-button" id="back-to-projects" href="{{ route('projects.index') }}">
                         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 18-6-6 6-6M8 12h12" /></svg>
                         All projects
-                    </button>
+                    </a>
                     <header class="project-detail-header">
                         <div>
                             <h2 id="selected-project-title"></h2>

@@ -6,8 +6,9 @@ import {
 } from '../services/projectService';
 import { getWorkspaceVersion } from '../services/apiClient';
 import { showActionError, showToast } from './toastNotifications';
+import { followWorkspaceLink, workspacePath } from '../utils/workspaceRoutes';
 
-export const initializeProjectWorkspace = ({ onOpenProject, onProjectsLoaded }) => {
+export const initializeProjectWorkspace = ({ onOpenProject, onProjectsLoaded, onNavigateProject }) => {
     const dashboardMessage = document.querySelector('#dashboard-message');
     const createProjectToggle = document.querySelector('#create-project-toggle');
     const joinProjectToggle = document.querySelector('#join-project-toggle');
@@ -120,8 +121,8 @@ export const initializeProjectWorkspace = ({ onOpenProject, onProjectsLoaded }) 
         const course = project.course_code || 'Group project';
         const deadline = getDeadlineSummary(project.final_deadline);
 
-        const openButton = document.createElement('button');
-        openButton.type = 'button';
+        const openButton = document.createElement('a');
+        openButton.href = workspacePath({ projectId: project.id });
         openButton.className = 'project-card-open';
         openButton.setAttribute('aria-label', `Open ${project.name}`);
 
@@ -161,9 +162,8 @@ export const initializeProjectWorkspace = ({ onOpenProject, onProjectsLoaded }) 
         memberSummary.textContent = `${memberships.length} ${memberships.length === 1 ? 'member' : 'members'}`;
 
         openButton.append(courseBadge, title, progressTrack, stats, memberSummary);
-        openButton.addEventListener('click', () => {
-            void onOpenProject(project);
-        });
+        openButton.addEventListener('click', (event) => followWorkspaceLink(event, () => onNavigateProject
+            ? onNavigateProject(project) : onOpenProject(project)));
 
         card.append(openButton);
 

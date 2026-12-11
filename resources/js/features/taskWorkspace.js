@@ -12,7 +12,10 @@ import { fetchProjectTasks } from '../services/taskService';
 import { formatDeadline, formatInviteCode } from '../utils/format';
 import { createProjectDataCache } from '../utils/projectDataCache';
 
-export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsChanged, onTaskSaved } = {}) => {
+export const initializeTaskWorkspace = ({
+    onRequestProjectDeletion, onProjectsChanged, onTaskSaved,
+    onNavigateProjects, onProjectClosed, onTaskOpened, onTaskClosed,
+} = {}) => {
     const elements = getWorkspaceElements();
     const projectDataCache = createProjectDataCache();
     const state = {
@@ -31,7 +34,10 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
         activityLoadSequence: 0,
     };
     const actions = {};
-    const context = { elements, state, actions, projectDataCache, callbacks: { onRequestProjectDeletion, onProjectsChanged, onTaskSaved } };
+    const context = {
+        elements, state, actions, projectDataCache,
+        callbacks: { onRequestProjectDeletion, onProjectsChanged, onTaskSaved, onNavigateProjects, onProjectClosed, onTaskOpened, onTaskClosed },
+    };
 
     const setTaskMessage = (message, isError = false) => {
         elements.taskMessage.textContent = message;
@@ -85,7 +91,7 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
     };
 
     const openProject = async (project) => {
-        actions.closeTaskDetails();
+        actions.closeTaskDetails({ notify: false });
         state.activityLoadSequence += 1;
         state.selectedProject = project;
         state.projectTasks = projectDataCache.get(project.id, 'tasks') ?? [];
@@ -110,10 +116,11 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
         await actions.loadTasks();
     };
 
-    const closeProject = () => {
+    const closeProject = ({ notify = true } = {}) => {
+        const projectId = state.selectedProject?.id;
         state.taskLoadSequence += 1;
         state.activityLoadSequence += 1;
-        actions.closeTaskDetails();
+        actions.closeTaskDetails({ notify: false });
         actions.closeTaskForm();
         actions.closeProjectEditDialog();
         actions.closeMemberRemoveDialog();
@@ -142,6 +149,7 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
         actions.setManageMessage('');
         actions.setTaskMessage('');
         actions.setProjectSection('tasks');
+        if (notify && projectId) { onProjectClosed?.(projectId); }
     };
 
     const setProjectSection = (section, refresh = true) => {
@@ -334,14 +342,14 @@ export const initializeTaskWorkspace = ({ onRequestProjectDeletion, onProjectsCh
             }
             return !(await Promise.all(refreshes)).includes(false);
         },
-        openTask(taskId) {
+        openTask(taskId, options) {
             const task = state.projectTasks.find((projectTask) => projectTask.id === taskId);
 
             if (!task) {
                 return false;
             }
 
-            actions.openTaskDetails(task);
+            actions.openTaskDetails(task, options);
             return true;
         },
         closeProject: actions.closeProject,

@@ -1,13 +1,15 @@
 import { saveProjectTask } from '../../services/taskService';
 import { showActionError, showToast } from '../toastNotifications';
+import { followWorkspaceLink } from '../../utils/workspaceRoutes';
 
 export const bindTaskEvents = (context) => {
     const { elements, state, actions, callbacks } = context;
 
-    elements.backToProjects.addEventListener('click', actions.closeProject);
+    elements.backToProjects.addEventListener('click', (event) => followWorkspaceLink(event, () => callbacks.onNavigateProjects
+        ? callbacks.onNavigateProjects() : actions.closeProject()));
     elements.closeTaskDetailsButton.addEventListener('click', actions.closeTaskDetails);
     elements.taskDetailsDialog.addEventListener('close', () => {
-        state.activeTaskDetailsId = null;
+        if (!elements.taskDetailsDialog.open) { actions.closeTaskDetails(); }
     });
     elements.taskDetailsDialog.addEventListener('click', (event) => {
         if (event.target === elements.taskDetailsDialog) {

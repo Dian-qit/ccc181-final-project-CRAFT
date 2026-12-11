@@ -1,11 +1,13 @@
 import { getSupabaseClient } from './supabaseClient';
 import { apiData } from './apiClient';
+import { rememberWorkspaceDestination } from '../utils/workspaceRoutes';
 
 export const verifyCurrentSession = () => apiData('/session');
 
 export const fetchWorkspace = () => apiData('/workspace');
 
 export const signInWithGoogle = ({ chooseAccount = false } = {}) => {
+    rememberWorkspaceDestination();
     return getSupabaseClient().auth.signInWithOAuth({
         provider: 'google',
         options: {

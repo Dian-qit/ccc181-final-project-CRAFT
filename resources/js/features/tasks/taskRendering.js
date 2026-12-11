@@ -1,9 +1,10 @@
 import { formatDeadline } from '../../utils/format';
 import { taskStatusLabels } from './taskLabels';
 import { createProfileIdentity } from '../../utils/avatar';
+import { followWorkspaceLink, workspacePath } from '../../utils/workspaceRoutes';
 
 export const createTaskRendering = (context) => {
-    const { elements, state, actions } = context;
+    const { elements, state, actions, callbacks } = context;
     let detailsRefreshPending = false;
 
     const createAssigneeList = (assignees) => {
@@ -70,19 +71,22 @@ export const createTaskRendering = (context) => {
         }));
     };
 
-    const openTaskDetails = (task) => {
+    const openTaskDetails = (task, { notify = true } = {}) => {
         state.activeTaskDetailsId = task.id;
         actions.setTaskMessage('');
         renderTaskDetails();
         elements.taskDetailsDialog.showModal();
+        if (notify) { callbacks.onTaskOpened?.(state.selectedProject.id, task.id); }
     };
 
-    const closeTaskDetails = () => {
+    const closeTaskDetails = ({ notify = true } = {}) => {
+        const taskId = state.activeTaskDetailsId;
         state.activeTaskDetailsId = null;
 
         if (elements.taskDetailsDialog.open) {
             elements.taskDetailsDialog.close();
         }
+        if (notify && taskId) { callbacks.onTaskClosed?.(state.selectedProject?.id); }
     };
 
     const createTaskActionsMenu = (task) => {
@@ -146,12 +150,12 @@ export const createTaskRendering = (context) => {
         const title = document.createElement('h4');
         title.className = 'task-card-title';
         if (interactive) {
-            const titleButton = document.createElement('button');
-            titleButton.type = 'button';
+            const titleButton = document.createElement('a');
+            titleButton.href = workspacePath({ projectId: task.project_id, taskId: task.id });
             titleButton.className = 'task-card-title-button';
             titleButton.textContent = task.title;
             titleButton.setAttribute('aria-haspopup', 'dialog');
-            titleButton.addEventListener('click', () => openTaskDetails(task));
+            titleButton.addEventListener('click', (event) => followWorkspaceLink(event, () => openTaskDetails(task)));
             title.append(titleButton);
         } else {
             title.id = 'task-details-title';
@@ -218,12 +222,12 @@ export const createTaskRendering = (context) => {
 
         const titleCell = document.createElement('th');
         titleCell.scope = 'row';
-        const taskTitleButton = document.createElement('button');
-        taskTitleButton.type = 'button';
+        const taskTitleButton = document.createElement('a');
+        taskTitleButton.href = workspacePath({ projectId: task.project_id, taskId: task.id });
         taskTitleButton.className = 'task-table-title-button';
         taskTitleButton.textContent = task.title;
         taskTitleButton.setAttribute('aria-haspopup', 'dialog');
-        taskTitleButton.addEventListener('click', () => openTaskDetails(task));
+        taskTitleButton.addEventListener('click', (event) => followWorkspaceLink(event, () => openTaskDetails(task)));
         titleCell.append(taskTitleButton);
 
         const assignedCell = document.createElement('td');

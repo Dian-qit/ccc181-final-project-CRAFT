@@ -119,10 +119,11 @@ const workspaceFixture = async (context, responder, callbacks = {}) => {
         querySelectorAll: (selector) => selector === '[data-workspace-view]' ? navigationButtons : [],
     };
     globalThis.window = {
-        location: { href: 'http://localhost/', origin: 'http://localhost', hash: '', search: '' },
+        location: { href: 'http://localhost/', origin: 'http://localhost', pathname: '/', hash: '', search: '' },
         addEventListener() {}, removeEventListener() {}, setTimeout,
         localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     };
+    browserHistoryFixture();
     globalThis.fetch = async (url, options) => {
         const isApiRequest = url.startsWith('/api/v1/');
         if (isApiRequest) {
@@ -176,6 +177,228 @@ const navigationFixture = async (context, responder, callbacks = {}) => {
         showView: (view) => fixture.elements.get(`workspace-${view}-nav`).listeners.get('click')[0](),
     };
 };
+
+const browserHistoryFixture = (path = '/') => {
+    const listeners = new Map();
+    const entries = [path];
+    const storage = new Map();
+    let index = 0;
+    const visit = (destination) => {
+        const url = new URL(destination, 'http://localhost');
+        window.location = { href: url.href, origin: url.origin, pathname: url.pathname, hash: url.hash, search: url.search };
+    };
+    visit(path);
+    window.addEventListener = (event, listener) => {
+        listeners.set(event, [...(listeners.get(event) ?? []), listener]);
+    };
+    window.removeEventListener = (event, listener) => {
+        listeners.set(event, (listeners.get(event) ?? []).filter((candidate) => candidate !== listener));
+    };
+    window.sessionStorage = {
+        getItem: (key) => storage.get(key) ?? null,
+        setItem: (key, value) => storage.set(key, value),
+        removeItem: (key) => storage.delete(key),
+    };
+    const move = async (direction) => {
+        index += direction;
+        visit(entries[index]);
+        await Promise.all((listeners.get('popstate') ?? []).map((listener) => listener({})));
+    };
+    window.history = {
+        pushState(data, unused, destination) {
+            entries.splice(index + 1);
+            entries.push(destination);
+            index += 1;
+            visit(destination);
+        },
+        replaceState(data, unused, destination) { entries[index] = destination; visit(destination); },
+        back: () => move(-1),
+        forward: () => move(1),
+    };
+    return { history: window.history, storage, entries, visit };
+};
+
+const routingFixture = async (context, responder, { path = '/projects', initialProjects = [project('alpha', 'Shared project')] } = {}) => {
+    let routing;
+    const fixture = await workspaceFixture(context, responder, {
+        onNavigateProjects: () => routing.navigate({ view: 'projects' }),
+        onProjectClosed: (projectId) => routing?.projectClosed(projectId),
+        onTaskOpened: (projectId, taskId) => routing?.taskOpened(projectId, taskId),
+        onTaskClosed: (projectId) => routing?.taskClosed(projectId),
+    });
+    const browser = browserHistoryFixture(path);
+    const { initializeProjectWorkspace } = await fixture.server.ssrLoadModule('/resources/js/features/projectWorkspace.js');
+    const { initializeWorkspaceNavigation } = await fixture.server.ssrLoadModule('/resources/js/features/workspaceNavigation.js');
+    const { createWorkspaceRouting } = await fixture.server.ssrLoadModule('/resources/js/features/workspaceRouting.js');
+    const projects = initializeProjectWorkspace({
+        onOpenProject: fixture.workspace.openProject,
+        onNavigateProject: (item) => routing.navigate({ view: 'projects', projectId: item.id }),
+        onProjectsLoaded: fixture.workspace.reconcileProjects,
+    });
+    const navigation = initializeWorkspaceNavigation({
+        onCloseProject: () => fixture.workspace.closeProject({ notify: false }),
+        onNavigateView: (view) => routing.navigate({ view }),
+        onNavigateTask: (projectId, taskId) => routing.navigate({ view: 'projects', projectId, taskId }),
+    });
+    projects.setUser({ id: 'student' });
+    navigation.setUser({ id: 'student' });
+    projects.setProjects(initialProjects);
+    routing = createWorkspaceRouting({ navigation, projects, tasks: fixture.workspace });
+    context.after(() => routing.destroy());
+    return { ...fixture, ...browser, routing, projects, navigation };
+};
+
+test('a refreshed task URL opens its authorized project and task without adding a history entry', async (context) => {
+    const requests = [];
+    const { routing, elements, entries } = await routingFixture(context, (url) => {
+        requests.push(url);
+        return [taskFor('alpha', 'Shared task')];
+    }, { path: '/projects/alpha/tasks/task-alpha' });
+
+    await routing.start();
+
+    assert.deepEqual(requests, ['/api/v1/projects/alpha/tasks']);
+    assert.equal(elements.get('project-detail-panel').hidden, false);
+    assert.equal(elements.get('task-details-dialog').open, true);
+    assert.match(elements.get('task-details-content').textContent, /Shared task/);
+    assert.deepEqual(entries, ['/projects/alpha/tasks/task-alpha']);
+});
+
+test('project links, task dialogs, and browser Back and Forward stay in sync', async (context) => {
+    const { routing, workspace, elements, history, entries } = await routingFixture(context, () => [taskFor('alpha', 'Linked task')]);
+    await routing.start();
+    const link = elements.get('projects-list').children[0].children[0];
+    assert.equal(link.href, '/projects/alpha');
+    const click = link.listeners.get('click')[0];
+    await click({ ctrlKey: true });
+    assert.equal(window.location.pathname, '/projects');
+    let prevented = false;
+    await click({ preventDefault() { prevented = true; } });
+    assert.equal(prevented, true);
+    assert.equal(window.location.pathname, '/projects/alpha');
+    workspace.openTask('task-alpha');
+    assert.equal(window.location.pathname, '/projects/alpha/tasks/task-alpha');
+
+    await history.back();
+    assert.equal(window.location.pathname, '/projects/alpha');
+    assert.equal(elements.get('task-details-dialog').open, false);
+    await history.forward();
+    assert.equal(elements.get('task-details-dialog').open, true);
+    assert.equal(entries.length, 3);
+    elements.get('task-details-dialog').close();
+    assert.equal(window.location.pathname, '/projects/alpha');
+    await elements.get('workspace-calendar-nav').listeners.get('click')[0]();
+    assert.equal(window.location.pathname, '/calendar');
+    assert.equal(elements.get('workspace-calendar-view').hidden, false);
+    await history.back();
+    assert.equal(elements.get('project-detail-panel').hidden, false);
+    assert.equal(elements.get('workspace-calendar-view').hidden, true);
+});
+
+test('unavailable projects never fetch private tasks and replace the broken destination', async (context) => {
+    const { routing, elements, entries } = await routingFixture(context, () => assert.fail('An inaccessible project must not fetch tasks'), {
+        path: '/projects/private/tasks/private-task',
+    });
+
+    await routing.start();
+
+    assert.equal(window.location.pathname, '/projects');
+    assert.equal(elements.get('project-detail-panel').hidden, true);
+    assert.equal(elements.get('task-details-dialog').open, false);
+    assert.match(elements.get('toast-region').textContent, /unavailable or you no longer have access/);
+    assert.deepEqual(entries, ['/projects']);
+});
+
+test('a removed task link falls back to its project without leaving a broken history entry', async (context) => {
+    const { routing, elements, entries } = await routingFixture(context, () => [], { path: '/projects/alpha/tasks/missing' });
+
+    await routing.start();
+
+    assert.equal(window.location.pathname, '/projects/alpha');
+    assert.equal(elements.get('project-detail-panel').hidden, false);
+    assert.equal(elements.get('task-details-dialog').open, false);
+    assert.match(elements.get('toast-region').textContent, /This task is unavailable/);
+    assert.deepEqual(entries, ['/projects/alpha']);
+});
+
+test('a slow previous project cannot reopen its task after navigation to another project', async (context) => {
+    let finishAlpha;
+    let alphaStarted;
+    const started = new Promise((resolve) => { alphaStarted = resolve; });
+    const pending = new Promise((resolve) => { finishAlpha = resolve; });
+    const { routing, elements } = await routingFixture(context, (url) => {
+        if (url.includes('/alpha/')) { alphaStarted(); return pending; }
+        return [taskFor('beta', 'Current task')];
+    }, { initialProjects: [project('alpha', 'Old project'), project('beta', 'Current project')] });
+    await routing.start();
+    const oldNavigation = routing.navigate({ view: 'projects', projectId: 'alpha', taskId: 'task-alpha' });
+    await started;
+
+    await routing.navigate({ view: 'projects', projectId: 'beta', taskId: 'task-beta' });
+    finishAlpha([taskFor('alpha', 'Old task')]);
+    await oldNavigation;
+
+    assert.equal(window.location.pathname, '/projects/beta/tasks/task-beta');
+    assert.match(elements.get('task-details-content').textContent, /Current task/);
+    assert.doesNotMatch(elements.get('task-details-content').textContent, /Old task/);
+});
+
+test('signing out cancels a pending deep link and browser history cannot reopen private data', async (context) => {
+    let finishTasks;
+    let tasksStarted;
+    const started = new Promise((resolve) => { tasksStarted = resolve; });
+    const pending = new Promise((resolve) => { finishTasks = resolve; });
+    const { routing, workspace, projects, navigation, elements, history } = await routingFixture(context, () => { tasksStarted(); return pending; });
+    await routing.start();
+    const opening = routing.navigate({ view: 'projects', projectId: 'alpha', taskId: 'task-alpha' });
+    await started;
+
+    routing.clear();
+    navigation.clear();
+    projects.clear();
+    workspace.setUser(null);
+    finishTasks([taskFor('alpha', 'Private task')]);
+    await opening;
+    await history.back();
+
+    assert.equal(elements.get('task-details-dialog').open, false);
+    assert.equal(elements.get('project-detail-panel').hidden, true);
+    assert.doesNotMatch(elements.get('task-details-content').textContent, /Private task/);
+});
+
+test('Google sign-in remembers a shared task destination and consumes it after returning home', async (context) => {
+    const { routing, server, storage, visit, elements } = await routingFixture(context, () => [taskFor('alpha', 'After sign in')], {
+        path: '/projects/alpha/tasks/task-alpha',
+    });
+    const { supabase } = await server.ssrLoadModule('/resources/js/supabase.js');
+    supabase.auth.signInWithOAuth = async () => ({ error: null });
+    const { signInWithGoogle } = await server.ssrLoadModule('/resources/js/services/authService.js');
+
+    await signInWithGoogle();
+    visit('/');
+    await routing.start();
+
+    assert.equal(window.location.pathname, '/projects/alpha/tasks/task-alpha');
+    assert.equal(elements.get('task-details-dialog').open, true);
+    assert.equal(storage.size, 0);
+});
+
+test('a shared link prompts signed-out visitors to sign in before fetching workspace data', async (context) => {
+    const { server, elements } = await workspaceFixture(context, () => assert.fail('Guest links must not fetch private data'));
+    browserHistoryFixture('/projects/alpha/tasks/task-alpha');
+    const { supabase } = await server.ssrLoadModule('/resources/js/supabase.js');
+    supabase.auth.getSession = async () => ({ data: { session: null }, error: null });
+    const { initializeAuthentication } = await server.ssrLoadModule('/resources/js/features/authentication.js');
+
+    initializeAuthentication({ onAuthenticated() { assert.fail('Guest must sign in first'); }, onSignedOut() {} });
+    await new Promise(setImmediate);
+
+    assert.equal(elements.get('auth-panel').hidden, false);
+    assert.equal(elements.get('account-workspace').hidden, false);
+    assert.equal(elements.get('login-heading').textContent, 'Welcome back');
+    elements.get('close-auth').listeners.get('click')[0]();
+    assert.equal(window.location.pathname, '/');
+});
 
 test('success notifications pause for hover and keyboard focus before dismissing', async (context) => {
     const { server, elements } = await workspaceFixture(context, () => []);

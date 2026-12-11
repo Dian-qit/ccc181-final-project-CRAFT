@@ -1,5 +1,6 @@
 import { fetchWorkspaceTasks } from '../services/taskService';
 import { getWorkspaceVersion } from '../services/apiClient';
+import { followWorkspaceLink, workspacePath } from '../utils/workspaceRoutes';
 
 const taskCacheLifetime = 30_000;
 
@@ -28,7 +29,7 @@ const getProjectName = (task) => {
     return task.project?.name ?? task.projects?.name ?? 'Project';
 };
 
-export const initializeWorkspaceNavigation = ({ onCloseProject, onOpenTask, onCreateTask }) => {
+export const initializeWorkspaceNavigation = ({ onCloseProject, onOpenTask, onCreateTask, onNavigateView, onNavigateTask }) => {
     const projectOverview = document.querySelector('#project-overview');
     const projectDetailPanel = document.querySelector('#project-detail-panel');
     const projectMessage = document.querySelector('#dashboard-message');
@@ -61,6 +62,9 @@ export const initializeWorkspaceNavigation = ({ onCloseProject, onOpenTask, onCr
 
     const openTask = async (task) => {
         try {
+            if (onNavigateTask) {
+                return await onNavigateTask(task.project_id, task.id);
+            }
             await setView('projects');
             const opened = await onOpenTask(task.project_id, task.id);
 
@@ -76,8 +80,8 @@ export const initializeWorkspaceNavigation = ({ onCloseProject, onOpenTask, onCr
     };
 
     const createTaskItem = (task, isCalendarItem = false) => {
-        const item = document.createElement('button');
-        item.type = 'button';
+        const item = document.createElement('a');
+        item.href = workspacePath({ projectId: task.project_id, taskId: task.id });
         item.className = isCalendarItem ? 'workspace-calendar-task' : 'workspace-task-item';
         item.setAttribute('aria-label', `${task.title}, ${getProjectName(task)}`);
 
@@ -102,9 +106,7 @@ export const initializeWorkspaceNavigation = ({ onCloseProject, onOpenTask, onCr
             item.append(dueDate, status);
         }
 
-        item.addEventListener('click', () => {
-            void openTask(task);
-        });
+        item.addEventListener('click', (event) => followWorkspaceLink(event, () => openTask(task)));
 
         return item;
     };
@@ -312,7 +314,9 @@ export const initializeWorkspaceNavigation = ({ onCloseProject, onOpenTask, onCr
     }
 
     for (const button of navigationButtons) {
-        button.addEventListener('click', () => setView(button.dataset.workspaceView));
+        button.addEventListener('click', (event) => followWorkspaceLink(event, () => onNavigateView
+            ? onNavigateView(button.dataset.workspaceView)
+            : setView(button.dataset.workspaceView)));
     }
 
     previousMonthButton.addEventListener('click', () => {
@@ -332,6 +336,7 @@ export const initializeWorkspaceNavigation = ({ onCloseProject, onOpenTask, onCr
     });
 
     return {
+        setView,
         async refresh() {
             if (currentUser && activeView !== 'projects') {
                 return (await loadWorkspaceTasks()) !== false;

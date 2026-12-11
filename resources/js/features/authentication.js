@@ -5,6 +5,7 @@ import {
     fetchWorkspace,
 } from '../services/authService';
 import { saveProfile } from '../services/profileService';
+import { parseWorkspacePath } from '../utils/workspaceRoutes';
 
 export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
     const authIntro = document.querySelector('#auth-intro');
@@ -66,21 +67,28 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
         authPanel.hidden = true;
         authIntro.inert = false;
         document.body.classList.remove('auth-open');
+        if (parseWorkspacePath(window.location.pathname)) {
+            window.history?.replaceState(null, '', document.body.dataset.homeUrl ?? '/');
+        }
         authTrigger?.focus();
+    };
+
+    const openAuthentication = (mode = 'login') => {
+        authOptions.hidden = false;
+        setupPanel.hidden = true;
+        authPanel.setAttribute('aria-labelledby', 'login-heading');
+        setAuthMode(mode);
+        accountWorkspace.hidden = false;
+        authPanel.hidden = false;
+        authIntro.inert = true;
+        document.body.classList.add('auth-open');
+        googleButton.focus();
     };
 
     document.querySelectorAll('[data-open-auth]').forEach((button) => {
         button.addEventListener('click', () => {
             authTrigger = button;
-            authOptions.hidden = false;
-            setupPanel.hidden = true;
-            authPanel.setAttribute('aria-labelledby', 'login-heading');
-            setAuthMode(button.dataset.openAuth === 'signup' ? 'signup' : 'login');
-            accountWorkspace.hidden = false;
-            authPanel.hidden = false;
-            authIntro.inert = true;
-            document.body.classList.add('auth-open');
-            googleButton.focus();
+            openAuthentication(button.dataset.openAuth === 'signup' ? 'signup' : 'login');
         });
     });
 
@@ -254,8 +262,11 @@ export const initializeAuthentication = ({ onAuthenticated, onSignedOut }) => {
 
             if (data.session) {
                 await acceptWorkspace(await fetchWorkspace());
+            } else if (parseWorkspacePath(window.location.pathname)) {
+                openAuthentication();
             }
         } catch (error) {
+            if (parseWorkspacePath(window.location.pathname)) { openAuthentication(); }
             setAuthMessage(
                 error instanceof Error ? error.message : 'We could not load your account. Please refresh the page.',
                 true,
