@@ -5,8 +5,10 @@ import { initializeWorkspaceNavigation } from './features/workspaceNavigation';
 import { createWorkspaceRealtime } from './features/workspaceRealtime';
 import { initializeAccountOptions } from './features/accountOptions';
 import { initializeTheme } from './features/theme';
+import { clearToasts, initializeToastNotifications } from './features/toastNotifications';
 
 initializeTheme();
+initializeToastNotifications();
 
 if (document.querySelector('#google-auth-button')) {
     let projects;
@@ -59,6 +61,7 @@ if (document.querySelector('#google-auth-button')) {
             await realtime.setUser(user, initialProjects);
         },
         onSignedOut: () => {
+            clearToasts();
             realtime.clear();
             accounts.clear();
             navigation.clear();

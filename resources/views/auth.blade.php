@@ -592,5 +592,6 @@
             </div>
         </section>
     </main>
+    <div class="toast-region" id="toast-region" popover="manual" role="region" aria-label="Notifications"></div>
 </body>
 </html>

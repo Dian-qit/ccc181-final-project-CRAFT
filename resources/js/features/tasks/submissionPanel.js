@@ -5,6 +5,7 @@ import {
 } from '../../services/submissionService';
 import { formatActivityTimestamp, getProfileName } from '../../utils/format';
 import { submissionStatusLabels, acceptedSubmissionExtensions } from './taskLabels';
+import { showActionError, showToast } from '../toastNotifications';
 
 export const createSubmissionPanelActions = (context) => {
     const { state, actions } = context;
@@ -31,15 +32,15 @@ export const createSubmissionPanelActions = (context) => {
             linkTitleInput.value = '';
             linkUrlInput.value = '';
 
-            if (await actions.loadTasks()) {
-                actions.setTaskMessage('Your work was submitted.');
-            }
+            showToast('Your work was submitted.');
+            await actions.loadTasks();
             await actions.loadActivity();
         } catch (error) {
             actions.setTaskMessage(
                 error instanceof Error ? error.message : 'We could not upload your submission. Please try again.',
                 true,
             );
+            showActionError(error, 'We could not upload your submission. Please try again.');
         } finally {
             submitButton.disabled = false;
         }
@@ -64,6 +65,7 @@ export const createSubmissionPanelActions = (context) => {
                 error instanceof Error ? error.message : 'We could not download that file. Please try again.',
                 true,
             );
+            showActionError(error, 'We could not download that file. Please try again.');
         } finally {
             downloadButton.disabled = false;
         }
@@ -84,18 +86,18 @@ export const createSubmissionPanelActions = (context) => {
             const { error } = await reviewTaskSubmission(submission.id, nextStatus);
 
             if (error) {
-                throw new Error(error.message);
+                throw error;
             }
 
-            if (await actions.loadTasks()) {
-                actions.setTaskMessage('Submission review status updated.');
-            }
+            showToast('Submission review updated.');
+            await actions.loadTasks();
             await actions.loadActivity();
         } catch (error) {
             actions.setTaskMessage(
                 error instanceof Error ? error.message : 'We could not update the review status. Please try again.',
                 true,
             );
+            showActionError(error, 'We could not update the review status. Please try again.');
         } finally {
             actionButtons.forEach((button) => {
                 button.disabled = false;

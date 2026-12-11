@@ -1,6 +1,7 @@
 import { fetchProfile, saveProfile, uploadProfileAvatar, removeProfileAvatar } from '../services/profileService';
 import { signInWithGoogle } from '../services/authService';
 import { renderAvatar } from '../utils/avatar';
+import { showActionError, showToast } from './toastNotifications';
 
 export const initializeAccountOptions = ({ onProfileChanged } = {}) => {
     const element = (id) => document.querySelector(`#${id}`);
@@ -175,11 +176,15 @@ export const initializeAccountOptions = ({ onProfileChanged } = {}) => {
                 applyProfile(updatedProfile);
             }
             await onProfileChanged?.();
-            if (isCurrent()) { editDialog.close(); }
+            if (isCurrent()) {
+                editDialog.close();
+                showToast('Profile updated.');
+            }
         } catch (error) {
             if (isCurrent()) {
                 editMessage.textContent = error.message ?? 'We could not save your profile.';
                 editMessage.classList.add('is-error');
+                showActionError(error, 'We could not save your profile.');
             }
         } finally {
             if (isCurrent()) { saveButton.disabled = false; saveButton.textContent = 'Save changes'; }

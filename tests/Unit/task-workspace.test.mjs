@@ -32,7 +32,20 @@ class Element {
         this.listeners.set(name, callbacks);
     }
 
-    append(...children) { this.children.push(...children); }
+    append(...children) {
+        for (const child of children) {
+            child.remove?.();
+            child.parentElement = this;
+            this.children.push(child);
+        }
+    }
+    remove() {
+        if (this.parentElement) {
+            this.parentElement.children = this.parentElement.children.filter((child) => child !== this);
+            this.parentElement = null;
+        }
+    }
+    contains(element) { return element === this || this.children.some((child) => child.contains?.(element)); }
     replaceChildren(...children) { this.ownText = ''; this.children = children; }
     setAttribute(name, value) { this.attributes.set(name, value); }
     removeAttribute(name) { this.attributes.delete(name); }
@@ -127,7 +140,10 @@ const workspaceFixture = async (context, responder, callbacks = {}) => {
         configFile: false, envPrefix: 'TEST_PUBLIC_', logLevel: 'error',
         server: { middlewareMode: true, watch: null }, appType: 'custom',
     });
+    const { initializeToastNotifications } = await server.ssrLoadModule('/resources/js/features/toastNotifications.js');
+    const notifications = initializeToastNotifications();
     context.after(async () => {
+        notifications.destroy();
         await server.close();
         Object.assign(globalThis, previous);
     });
@@ -160,6 +176,125 @@ const navigationFixture = async (context, responder, callbacks = {}) => {
         showView: (view) => fixture.elements.get(`workspace-${view}-nav`).listeners.get('click')[0](),
     };
 };
+
+test('success notifications pause for hover and keyboard focus before dismissing', async (context) => {
+    const { server, elements } = await workspaceFixture(context, () => []);
+    const { showToast } = await server.ssrLoadModule('/resources/js/features/toastNotifications.js');
+    context.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    showToast('Task created.');
+    const region = elements.get('toast-region');
+    const toast = region.children[0];
+    assert.equal(toast.attributes.get('role'), 'status');
+
+    context.mock.timers.tick(2000);
+    toast.listeners.get('pointerenter')[0]();
+    context.mock.timers.tick(10000);
+    assert.equal(region.children.length, 1);
+    toast.listeners.get('focusin')[0]();
+    toast.listeners.get('pointerleave')[0]();
+    context.mock.timers.tick(10000);
+    assert.equal(region.children.length, 1);
+    toast.listeners.get('focusout')[0]({ relatedTarget: null });
+    context.mock.timers.tick(2999);
+    assert.equal(region.children.length, 1);
+    context.mock.timers.tick(1);
+    assert.equal(region.children.length, 0);
+});
+
+test('action errors persist, coalesce duplicates, and keep notification stacks bounded', async (context) => {
+    const { server, elements } = await workspaceFixture(context, () => []);
+    const { showToast, clearToasts } = await server.ssrLoadModule('/resources/js/features/toastNotifications.js');
+    context.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    const region = elements.get('toast-region');
+    showToast('Connection lost.', { type: 'error' });
+    showToast('Connection lost.', { type: 'error' });
+    context.mock.timers.tick(30000);
+    assert.equal(region.children.length, 1);
+    assert.equal(region.children[0].attributes.get('role'), 'alert');
+    region.children[0].children[2].listeners.get('click')[0]();
+    assert.equal(region.children.length, 0);
+
+    for (const message of ['First', 'Second', 'Third', '<img src=x onerror=alert(1)>']) {
+        showToast(message);
+    }
+    assert.equal(region.children.length, 3);
+    assert.doesNotMatch(region.textContent, /First/);
+    assert.equal(region.children[2].children[1].textContent, '<img src=x onerror=alert(1)>');
+    assert.equal(region.children[2].children[1].children.length, 0);
+    clearToasts();
+    context.mock.timers.tick(30000);
+    assert.equal(region.children.length, 0);
+});
+
+test('server validation stays in the task form without a duplicate error notification', async (context) => {
+    const { workspace, elements } = await workspaceFixture(context, (url, options) => {
+        if (options.method === 'POST') {
+            return new Response(JSON.stringify({ errors: { title: ['Choose a shorter title.'] } }), { status: 422 });
+        }
+        return [];
+    });
+    await workspace.openProject(project('alpha', 'Validation project'));
+    workspace.reconcileProjects([project('alpha', 'Validation project')]);
+    workspace.openCalendarTaskForm('2026-12-18');
+    elements.get('task-title').value = 'My draft';
+
+    await elements.get('task-form').listeners.get('submit')[0]({ preventDefault() {} });
+
+    assert.equal(elements.get('task-form-message').textContent, 'Choose a shorter title.');
+    assert.equal(elements.get('task-form-dialog').open, true);
+    assert.equal(elements.get('toast-region').children.length, 0);
+});
+
+test('notifications follow the open dialog and return to the page when it closes', async (context) => {
+    const { server, elements } = await workspaceFixture(context, () => []);
+    const { createToastNotifications } = await server.ssrLoadModule('/resources/js/features/toastNotifications.js');
+    const previousObserver = globalThis.MutationObserver;
+    let dialogChanged;
+    globalThis.MutationObserver = class {
+        constructor(callback) { dialogChanged = callback; }
+        observe() {}
+        disconnect() {}
+    };
+    context.after(() => { globalThis.MutationObserver = previousObserver; });
+    const dialog = elements.get('task-form-dialog');
+    document.querySelectorAll = () => dialog.open ? [dialog] : [];
+    const region = elements.get('toast-region');
+    let popoverVisible = false;
+    region.showPopover = () => { popoverVisible = true; };
+    region.hidePopover = () => { popoverVisible = false; };
+    const notifications = createToastNotifications(region);
+    context.after(() => notifications.destroy());
+    notifications.show('Please try again.', { type: 'error' });
+
+    dialog.showModal();
+    dialogChanged();
+    assert.equal(region.parentElement, dialog);
+    assert.equal(popoverVisible, true);
+    dialog.close();
+    dialogChanged();
+
+    assert.equal(region.parentElement, document.body);
+    assert.equal(popoverVisible, true);
+    assert.match(region.textContent, /Please try again/);
+});
+
+test('creating a project confirms the saved result even when its list cannot refresh', async (context) => {
+    const { server, elements } = await workspaceFixture(context, (url, options) => {
+        if (options.method === 'POST') { return { id: 'alpha' }; }
+        return new Response(JSON.stringify({ message: 'Projects could not refresh.' }), { status: 503 });
+    });
+    const { initializeProjectWorkspace } = await server.ssrLoadModule('/resources/js/features/projectWorkspace.js');
+    const projects = initializeProjectWorkspace({ onOpenProject() {} });
+    projects.setUser({ id: 'student' });
+    elements.get('create-project-toggle').listeners.get('click')[0]();
+    elements.get('project-name').value = 'New project';
+
+    await elements.get('create-project-form').listeners.get('submit')[0]({ preventDefault() {} });
+
+    assert.match(elements.get('toast-region').textContent, /Project created\./);
+    assert.equal(elements.get('create-project-dialog').open, false);
+    assert.equal(elements.get('dashboard-message').textContent, 'Projects could not refresh.');
+});
 
 test('tasks and calendar share cached data and preserve the selected month across navigation', async (context) => {
     const requests = [];
@@ -254,6 +389,7 @@ test('saving a calendar task refreshes its date immediately without changing the
     assert.equal(elements.get('calendar-month-label').textContent, month);
     assert.equal(elements.get('workspace-calendar-view').hidden, false);
     assert.equal(elements.get('task-form-dialog').open, false);
+    assert.match(elements.get('toast-region').textContent, /Task created\./);
 });
 
 test('calendar creation uses the chosen project and date and clears assignees from another project', async (context) => {
@@ -324,6 +460,7 @@ test('failed calendar task creation preserves the date and draft for retry', asy
     assert.equal(elements.get('task-title').value, 'Keep my draft');
     assert.equal(elements.get('task-due-date').value, '2026-12-18');
     assert.equal(elements.get('task-form-message').textContent, 'Please try again');
+    assert.match(elements.get('toast-region').textContent, /Please try again/);
     assert.equal(elements.get('save-task-button').disabled, false);
 });
 
@@ -1543,7 +1680,7 @@ test('task form submissions send only task input to the Laravel API', async (con
     assert.equal(writes[0].body.title, 'Updated report');
     assert.deepEqual(writes[0].body.assignee_ids, []);
     assert.equal('created_by' in writes[0].body, false);
-    assert.equal(elements.get('task-message').textContent, 'Task created.');
+    assert.match(elements.get('toast-region').textContent, /Task created\./);
     assert.deepEqual(activityRequests, []);
 });
 

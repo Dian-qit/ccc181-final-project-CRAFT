@@ -1144,6 +1144,101 @@ button {
     }
 }
 
+.toast-region {
+    position: fixed;
+    inset: auto 20px max(20px, env(safe-area-inset-bottom)) auto;
+    z-index: 100;
+    display: grid;
+    width: min(380px, calc(100vw - 32px));
+    max-height: calc(100dvh - 40px);
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    border: 0;
+    color: var(--workspace-text);
+    background: transparent;
+    pointer-events: none;
+}
+
+.toast-region:empty {
+    display: none;
+}
+
+.workspace-toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--workspace-border-strong);
+    border-radius: 12px;
+    background: var(--workspace-surface-raised);
+    box-shadow: var(--workspace-dialog-shadow);
+    pointer-events: auto;
+    animation: toast-appear 160ms ease-out;
+}
+
+.workspace-toast-icon {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--workspace-success);
+    background: var(--workspace-success-soft);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.workspace-toast-error .workspace-toast-icon {
+    color: var(--workspace-danger);
+    background: var(--workspace-danger-soft);
+}
+
+.workspace-toast-message {
+    flex: 1;
+    min-width: 0;
+    margin: 2px 0 0;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.workspace-toast-close {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 auto;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    color: var(--workspace-muted);
+    background: transparent;
+    font-size: 22px;
+    line-height: 1;
+}
+
+.workspace-toast-close:hover {
+    color: var(--workspace-text);
+    background: var(--workspace-surface-hover);
+}
+
+.workspace-toast-close:focus-visible {
+    outline: 2px solid var(--workspace-accent);
+    outline-offset: 2px;
+}
+
+@keyframes toast-appear {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 480px) {
+    .toast-region { right: 16px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

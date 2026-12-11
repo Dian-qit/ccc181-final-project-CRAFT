@@ -1,4 +1,5 @@
 import { deleteProjectTask, updateProjectTaskStatus } from '../../services/taskService';
+import { showActionError, showToast } from '../toastNotifications';
 
 export const createTaskActions = (context) => {
     const { elements, state, actions } = context;
@@ -16,9 +17,7 @@ export const createTaskActions = (context) => {
                 throw error;
             }
 
-            if (await actions.loadTasks()) {
-                actions.setTaskMessage('Task status updated.');
-            }
+            await actions.loadTasks();
             await actions.loadActivity();
         } catch (error) {
             statusControl.value = previousStatus;
@@ -27,6 +26,7 @@ export const createTaskActions = (context) => {
                 error instanceof Error ? error.message : 'We could not update that task status. Please try again.',
                 true,
             );
+            showActionError(error, 'We could not update that task status. Please try again.');
         } finally {
             statusControl.disabled = false;
         }
@@ -52,15 +52,15 @@ export const createTaskActions = (context) => {
                 throw error;
             }
 
-            if (await actions.loadTasks()) {
-                actions.setTaskMessage('Task deleted.');
-            }
+            showToast('Task deleted.');
+            await actions.loadTasks();
             await actions.loadActivity();
         } catch (error) {
             actions.setTaskMessage(
                 error instanceof Error ? error.message : 'We could not delete that task. Please try again.',
                 true,
             );
+            showActionError(error, 'We could not delete that task. Please try again.');
         } finally {
             button.disabled = false;
         }

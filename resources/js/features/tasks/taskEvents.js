@@ -1,4 +1,5 @@
 import { saveProjectTask } from '../../services/taskService';
+import { showActionError, showToast } from '../toastNotifications';
 
 export const bindTaskEvents = (context) => {
     const { elements, state, actions, callbacks } = context;
@@ -111,11 +112,10 @@ export const bindTaskEvents = (context) => {
             }
 
             actions.closeTaskForm();
+            showToast(successMessage);
 
             if (state.selectedProject?.id === project.id) {
-                if (await actions.loadTasks()) {
-                    actions.setTaskMessage(successMessage);
-                }
+                await actions.loadTasks();
                 await actions.loadActivity();
             }
             await callbacks.onTaskSaved?.();
@@ -124,6 +124,7 @@ export const bindTaskEvents = (context) => {
                 error instanceof Error ? error.message : 'We could not save that task. Please try again.',
                 true,
             );
+            showActionError(error, 'We could not save that task. Please try again.');
         } finally {
             elements.saveTaskButton.disabled = false;
             elements.saveTaskLabel.textContent = taskId ? 'Save changes' : 'Create task';

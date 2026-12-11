@@ -5,6 +5,7 @@ import {
     joinProject,
 } from '../services/projectService';
 import { getWorkspaceVersion } from '../services/apiClient';
+import { showActionError, showToast } from './toastNotifications';
 
 export const initializeProjectWorkspace = ({ onOpenProject, onProjectsLoaded }) => {
     const dashboardMessage = document.querySelector('#dashboard-message');
@@ -268,16 +269,15 @@ export const initializeProjectWorkspace = ({ onOpenProject, onProjectsLoaded }) 
 
             projectForm.reset();
             closeProjectPanels();
-
-            if (await loadProjects()) {
-                setDashboardMessage(successMessage);
-            }
+            showToast(successMessage);
+            await loadProjects();
         } catch (error) {
             setProjectFormMessage(
                 messageElement,
                 error instanceof Error ? error.message : 'We could not complete that request. Please try again.',
                 true,
             );
+            showActionError(error, 'We could not complete that request. Please try again.');
         } finally {
             submitButton.disabled = false;
             buttonLabel.textContent = submitText;
@@ -312,15 +312,14 @@ export const initializeProjectWorkspace = ({ onOpenProject, onProjectsLoaded }) 
             await deleteProject(project.id);
             closeProjectDeleteDialog();
             handleProjectDeleted?.();
-
-            if (await loadProjects()) {
-                setDashboardMessage(`“${project.name}” was deleted.`);
-            }
+            showToast('Project deleted.');
+            await loadProjects();
         } catch (error) {
             projectDeleteMessage.textContent = error instanceof Error
                 ? error.message
                 : 'We could not delete this project. Please try again.';
             projectDeleteMessage.classList.add('is-error');
+            showActionError(error, 'We could not delete this project. Please try again.');
         } finally {
             confirmProjectDeleteButton.textContent = 'Delete project';
             confirmProjectDeleteButton.disabled = projectDeleteConfirmation.value

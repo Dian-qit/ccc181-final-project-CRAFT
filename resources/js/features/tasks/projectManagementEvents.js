@@ -1,5 +1,6 @@
 import { removeProjectMember, updateProject } from '../../services/projectService';
 import { formatDeadline, getProfileName } from '../../utils/format';
+import { showActionError, showToast } from '../toastNotifications';
 
 export const bindProjectManagementEvents = (context) => {
     const { elements, state, actions } = context;
@@ -68,13 +69,14 @@ export const bindProjectManagementEvents = (context) => {
             ].join(' · ');
             actions.renderManageProject();
             elements.projectEditDialog.close();
-            actions.setManageMessage('Project details updated.');
+            showToast('Project updated.');
             void onProjectsChanged?.();
         } catch (error) {
             elements.projectEditMessage.textContent = error instanceof Error
                 ? error.message
                 : 'We could not update the project. Please try again.';
             elements.projectEditMessage.classList.add('is-error');
+            showActionError(error, 'We could not update the project. Please try again.');
         } finally {
             elements.saveProjectEditButton.disabled = false;
             elements.saveProjectEditButton.textContent = 'Save changes';
@@ -122,7 +124,7 @@ export const bindProjectManagementEvents = (context) => {
             actions.populateAssigneeOptions(state.selectedProject);
             actions.renderManageProject();
             actions.closeMemberRemoveDialog();
-            actions.setManageMessage(`${memberName} was removed from the project.`);
+            showToast(`${memberName} was removed from the project.`);
             await actions.loadTasks();
             void onProjectsChanged?.();
         } catch (error) {
@@ -130,6 +132,7 @@ export const bindProjectManagementEvents = (context) => {
                 ? error.message
                 : 'We could not remove this member. Please try again.';
             elements.memberRemoveMessage.classList.add('is-error');
+            showActionError(error, 'We could not remove this member. Please try again.');
         } finally {
             elements.confirmMemberRemoveButton.disabled = false;
             elements.confirmMemberRemoveButton.textContent = 'Remove member';
